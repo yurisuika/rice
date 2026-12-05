@@ -1,0 +1,316 @@
+{ config, lib, inputs, pkgs, ... }:
+
+let
+  gdmMonitors = pkgs.writeText "gdm-monitors.xml"
+    (builtins.readFile /home/yuri/.config/monitors.xml);
+
+in
+{
+  imports = [
+    /etc/nixos/hardware-configuration.nix
+    inputs.umbriel.nixosModules.default
+  ];
+
+  nixpkgs.overlays = [ inputs.millennium.overlays.default ];
+
+  boot.loader.systemd-boot.enable = true;
+  boot.loader.efi.canTouchEfiVariables = true;
+  boot.kernelPackages = pkgs.linuxPackages_testing;
+  boot.kernelParams = [ "quiet" "amdgpu.dc_feature_mask=0x400" ];
+  boot.supportedFilesystems = [ "ntfs" ];
+
+  systemd.tmpfiles.rules = [
+    "L+ /var/lib/gdm/seat0/config/monitors.xml - - - - ${gdmMonitors}"
+  ];
+
+  hardware.graphics.enable = true;
+  hardware.graphics.enable32Bit = true;
+  hardware.bluetooth = {
+    enable = true;
+    powerOnBoot = true;
+  };
+  hardware.i2c.enable = true;
+
+  home-manager.useUserPackages = true;
+  home-manager.users.yuri = {
+  };
+
+  nix.settings = {
+    experimental-features = [ "nix-command" "flakes" ];
+    auto-optimise-store = true;
+    trusted-users = [ "@wheel" ];
+  };
+
+  networking.hostName = "oppai";
+  networking.wireless.enable = true;
+  networking.networkmanager.enable = true;
+
+  time.timeZone = "America/Los_Angeles";
+
+  i18n.defaultLocale = "en_US.UTF-8";
+  i18n.extraLocaleSettings = {
+    LC_ADDRESS = "en_US.UTF-8";
+    LC_IDENTIFICATION = "en_US.UTF-8";
+    LC_MEASUREMENT = "en_US.UTF-8";
+    LC_MONETARY = "en_US.UTF-8";
+    LC_NAME = "en_US.UTF-8";
+    LC_NUMERIC = "en_US.UTF-8";
+    LC_PAPER = "en_US.UTF-8";
+    LC_TELEPHONE = "en_US.UTF-8";
+    LC_TIME = "en_US.UTF-8";
+  };
+
+  users.users."yuri" = {
+    isNormalUser = true;
+    description = "yuri";
+    shell = pkgs.fish; # zsh fish
+    extraGroups = [ "networkmanager" "wheel" "mpd" "video" "transmission" ];
+  };
+
+  security.sudo = {
+    enable = true;
+    wheelNeedsPassword = false;
+  };
+  security.pam.services.greetd.enableGnomeKeyring = true;
+
+  services.xserver.enable = true;
+  services.libinput.enable = true;
+  services.gnome.gnome-keyring.enable = true;
+  services.blueman.enable = true;
+
+  services.mpd = {
+    enable = false;
+    user = "yuri";
+    dataDir = "/var/lib/mpd";
+    settings = {
+      music_directory = "/home/yuri/Music";
+      # music_directory = "/run/media/yuri/Media/Music";
+      # playlist_directory = "/home/yuri/.config/mpd/playlists";
+      # db_file = "${dataDir}/tag_cache";
+      bind_to_address = "127.0.0.1";
+      audio_output = [
+        {
+          type = "pipewire";
+          name = "PipeWire";
+        }
+      ];
+    };
+    # openFirewall = true;
+    # startWhenNeeded = true;
+  };
+
+  services.xserver.xkb = {
+    layout = "us";
+    variant = "";
+  };
+
+  services.mpdscribble = {
+    enable = true;
+    verbose = 3;
+    endpoints."last.fm" = {
+      username = "yurisuika";
+      passwordFile = "/run/media/yuri/Data/secrets/lastfm";
+    };
+  };
+
+  services.udisks2.enable = true;
+  services.gvfs.enable = true;
+  services.devmon.enable = false;
+  services.getty.autologinUser = "yuri";
+  services.openssh.enable = true;
+  services.fstrim.enable = true;
+  services.printing.enable = true;
+  services.hardware.openrgb.enable = true;
+
+  services.pulseaudio.enable = false;
+  security.rtkit.enable = true;
+  services.pipewire = {
+    enable = true;
+    alsa.enable = true;
+    alsa.support32Bit = true;
+    pulse.enable = true;
+    wireplumber.enable = true;
+    # systemWide = true;
+    # jack.enable = true;
+  };
+
+  services.displayManager.noctalia-greeter = {
+    enable = true;
+    passwordlessSyncUsers = [ "yuri" ];
+    settings = {
+      cursor.size = 24;
+      keyboard.layout = "us";
+      appearance = {
+        scheme = "Synced";
+        theme_mode = "dark";
+        font_family = "monospace";
+        corner_radius_scale = 1.0;
+
+        wallpaper = {
+          path = "/home/yuri/Downloads/pape.png";
+          # path = "/home/yuri/Pictures/Waifus/Aiura/__uehara_ayuko_iwasawa_saki_and_amaya_kanaka_aiura_drawn_by_yuuki_tatsuya__3573d053d2788ee5eb64ff493b5c667f.png"; # Must be readable by the greetd user
+          fill_mode = "crop"; # center, crop, fit, stretch, repeat, or span
+          blur = 0.5;
+          tint = 0.2;
+        };
+      };
+    };
+    cursorTheme = {
+      package = pkgs.vanilla-dmz;
+      name = "Vanilla DMZ";
+    };
+  };
+
+  programs.noctalia = {
+    enable = true;
+    recommendedServices.enable = true;
+    systemd.enable = true;
+  };
+
+  programs.umbriel = {
+    enable = true;
+    portalPackage = null;
+  };
+
+  programs.firefox.enable = true;
+  programs.zsh.enable = true;
+  programs.fish.enable = true;
+
+  programs.steam = {
+    enable = true;
+    remotePlay.openFirewall = true;
+    dedicatedServer.openFirewall = true;
+    package = pkgs.millennium-steam;
+  };
+
+  programs.tmux = {
+    enable = true;
+    clock24 = true;
+    extraConfig = ''
+      set -g mouse on
+      set -g base-index 1
+    '';
+  };
+
+  systemd.services.transmission.serviceConfig = {
+    BindPaths = [
+      "/home/yuri"
+      "/run/media/yuri"
+    ];
+  };
+
+  services.transmission = {
+    enable = true;
+    package = pkgs.transmission_4;
+    openPeerPorts = true;
+    openRPCPort = true;
+    user = "yuri";
+    group = "users";
+    settings = {
+      download-dir = "/home/yuri/Torrents";
+      incomplete-dir-enabled = true;
+      incomplete-dir = "/home/yuri/Torrents/.incomplete";
+      watch-dir = "/home/yuri/Torrents/.torrent";
+      watch-dir-enabled = true;
+      umask = 2;
+    };
+  };
+
+  services.rtorrent = {
+    enable = false; # Instead is ran as a user service with Home Manager
+    openFirewall = true;
+    port = 51413;
+    dataDir = "/home/yuri/Torrents/.data";
+    downloadDir = "/home/yuri/Torrents";
+  };
+
+  services.llama-cpp = {
+    enable = true;
+    package = pkgs.llama-cpp-vulkan;  
+
+    settings = {
+      # model = "/path/to/your/model.gguf";
+      hf-repo = "rakshazi/Dark-Scarlett-v1.0-26B-A4B-Uncensored:Q8_0";
+      offline = true; # Use already-cached files without hitting Hugging Face
+      host = "127.0.0.1";
+      port = 8080;
+      ctx-size = 262144;
+      n-gpu-layers = 99;
+    };
+
+    openFirewall = false;
+  };
+
+  systemd.services.llama-cpp.environment = {
+    HF_HOME = "/run/media/yuri/Data/AI/huggingface";
+    LLAMA_CACHE = "/run/media/yuri/Data/AI/huggingface/hub";
+  };
+
+  nixpkgs.config = {
+    allowUnfree = true;
+    packageOverrides = pkgs: {
+      unstable = import <nixos-unstable> {
+        config = config.nixpkgs.config;
+      };
+    };
+  };
+
+  environment.systemPackages = with pkgs; [
+    curl
+    eza
+    fd
+    ffmpeg
+    git
+    gparted
+    jq
+    ripgrep
+    tree
+    tuigreet
+    udiskie
+    wget
+  ];
+
+  environment.sessionVariables.NIXOS_OZONE_WL = "1"; # Force Wayland instead of XWayland
+
+  environment.shellAliases = {
+    oppai = "sudo nixos-rebuild switch --impure --flake ~/.nixos";
+  };
+
+  fonts = {
+    packages = with pkgs; [
+      nerd-fonts.fira-code
+      nerd-fonts.jetbrains-mono
+      noto-fonts
+      noto-fonts-color-emoji
+    ];
+
+    fontconfig = {
+      enable = true;
+      defaultFonts = {
+        monospace = [ "JetBrainsMono NF" ];
+        sansSerif = [ "JetBrainsMono NF" ];
+        serif = [ "JetBrainsMono NF" ];
+        emoji = [ "Noto Color Emoji" ];
+      };
+    };
+  };
+
+  xdg.portal = {
+    enable = true;
+    extraPortals = [
+      inputs.luciole.packages.${pkgs.stdenv.hostPlatform.system}.default
+      pkgs.xdg-desktop-portal-umbriel
+      pkgs.xdg-desktop-portal-gtk
+    ];
+    config.umbriel = {
+      default = [ "umbriel" "gtk" ];
+      "org.freedesktop.impl.portal.FileChooser" = [ "luciole" "gtk" ];
+    };
+  };
+
+  # networking.firewall.allowedTCPPorts = [ ... ];
+  # networking.firewall.allowedUDPPorts = [ ... ];
+  # networking.firewall.enable = false;
+
+  system.stateVersion = "26.11";
+}

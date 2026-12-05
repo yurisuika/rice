@@ -1,0 +1,1105 @@
+{ lib, config, inputs, pkgs, ... }:
+
+let
+  backgroundOpacity = 0.8;
+  blurCutoff = 0.2;
+  cornerRadius = 8;
+  windowGap = 24;
+
+  extensions = inputs.nix-vscode-extensions.extensions.${pkgs.stdenv.hostPlatform.system};
+
+  discordo-latest = pkgs.discordo.overrideAttrs (oldAttrs: {
+    version = "0-unstable-${inputs.discordo-src.lastModifiedDate or "git"}";
+    src = inputs.discordo-src;
+    vendorHash = "sha256-7M1jZvuhT58TwcXe78TOuwWh6yRIfmcGgP+2P8ssv2A=";
+  });
+
+  mangap = pkgs.buildGoModule rec {
+    pname = "mangap";
+    version = "0.1.1";
+
+    src = pkgs.fetchFromGitHub {
+      owner = "hongnoul";
+      repo = "mangap";
+      rev = "v${version}";
+      hash = "sha256-eUOhmA4zNn3WXSW90p420GhrlDZacZ5mTBAwwHoVi20=";
+    };
+
+    vendorHash = null; # Uses the repository's existing vendor/ folder
+
+    # Skip tests if they require network access during the Nix sandbox build
+    doCheck = false;
+  };
+
+in
+{
+  imports = [
+    inputs.nixvim.homeModules.nixvim
+    inputs.luciole.homeModules.default
+    inputs.umbriel.homeModules.default
+    inputs.scrob.homeModules.default
+    inputs.nyaa.homeManagerModule
+  ];
+
+  home.shellAliases = {
+    stig = "stig 2>/dev/null";
+  };
+
+  home.username = "yuri";
+  home.homeDirectory = "/home/yuri";
+
+  home.enableNixpkgsReleaseCheck = false;
+
+  home.sessionVariables = {
+    GIT_ASKPASS = "";
+    XDG_CONFIG_HOME = "${config.home.homeDirectory}/.config";
+  };
+
+  systemd.user.sessionVariables = {
+    XDG_CONFIG_HOME = "${config.home.homeDirectory}/.config";
+  };
+
+  home.packages = with pkgs; [
+    brightnessctl
+    cbirds
+    # discordo # See below
+    discordo-latest
+    dust
+    evince
+    fastfetch
+    grim
+    htop
+    hyfetch
+    lazygit
+    libnotify
+    llama-cpp-vulkan
+    lm_sensors
+    loupe
+    mangap
+    mpc
+    # musikcube # It's... meh
+    ncdu
+    neo
+    nicotine-plus
+    nil
+    nixpkgs-fmt
+    numbat
+    oneko
+    pciutils
+    pfetch
+    pipes
+    playerctl
+    puddletag
+    pulse-visualizer
+    # pywal # Use 16 to get stuff actually working
+    pywal16
+    pywalfox-native
+    sable
+    satty
+    slurp
+    # steam-tui # Using flake for latest
+    steamcmd
+    stig
+    tremc # Prefer stig
+    ueberzugpp
+    upscayl
+    usbutils
+    vanilla-dmz
+    wineWow64Packages.waylandFull
+    winetricks
+    wl-clipboard
+    wootility
+    wooting-udev-rules
+    zip unzip p7zip # All the zips
+
+    inputs.clip-studio-paint.packages.${pkgs.stdenv.hostPlatform.system}.clip-studio-paint-latest
+    inputs.steam-tui.packages.${pkgs.stdenv.hostPlatform.system}.default
+
+    (writeShellApplication { # Allows playing Steam games with fuzzy search using `steam-pick`
+      name = "steam-pick";
+      runtimeInputs = [ fzf gawk gnugrep coreutils ];
+      text = ''
+        STEAM_APPS="$HOME/.local/share/Steam/steamapps"
+
+        if [ ! -d "$STEAM_APPS" ]; then
+          echo "Steam library not found at $STEAM_APPS"
+          exit 1
+        fi
+
+        selection=$(
+          for manifest in "$STEAM_APPS"/appmanifest_*.acf; do
+            [ -e "$manifest" ] || continue
+            appid=$(awk -F'"' '/"appid"/ {print $4; exit}' "$manifest")
+            name=$(awk -F'"' '/"name"/ {print $4; exit}' "$manifest")
+            printf "%s\t%s\n" "$name" "$appid"
+          done |
+            grep -Ev '^(Proton |Steam Linux Runtime|Steamworks Common)' |
+            sort -f |
+            fzf --delimiter=$'\t' --with-nth=1 --prompt="Launch Steam game > " --height=40% --reverse
+        )
+
+        [ -z "$selection" ] && exit 0
+
+        appid=$(printf "%s" "$selection" | cut -f2)
+        name=$(printf "%s" "$selection" | cut -f1)
+
+        echo "Launching $name ($appid)..."
+        nohup steam -silent "steam://rungameid/$appid" >/dev/null 2>&1 &
+      '';
+    })
+  ];
+
+  home.pointerCursor = {
+    enable = true;
+
+    package = pkgs.vanilla-dmz;
+    name = "Vanilla-DMZ";
+    # size = 24;
+
+    gtk.enable = true;
+    x11.enable = true;
+  };
+
+  gtk.enable = true; # Required for home.pointerCursor.gtk.enable to take effect
+
+  services.cliphist.enable = true;
+
+  programs.git.enable = true;
+  programs.git-credential-oauth.enable = true;
+
+  xdg.mimeApps = {
+    enable = true;
+    defaultApplications = {
+      "inode/directory" = [ "dev.noctalia.luciole.desktop" ];
+      "video/mp4" = [ "umpv.desktop" ];
+      "video/x-matroska" = [ "umpv.desktop" ];
+      "video/webm" = [ "umpv.desktop" ];
+      "audio/mpeg" = [ "umpv.desktop" ];
+      "audio/flac" = [ "umpv.desktop" ];
+      # Add other media MIME types as needed
+    };
+  };
+
+  xdg.configFile."ghostty/custom.css".text = ''
+    window {
+      padding: 0px;
+      margin: 0px;
+      border: none;
+      outline-width: 0px;
+    }
+  '';
+
+  programs.ghostty = {
+    enable = true;
+    enableFishIntegration = true;
+    settings = {
+      theme = "noctalia";
+      font-family = "monospace";
+      font-size = 12;
+      gtk-custom-css = "~/.config/ghostty/custom.css";
+      window-padding-balance = "equal";
+      window-padding-x = 0;
+      window-padding-y = 0;
+      adjust-cell-height = 1;
+      background-opacity = backgroundOpacity;
+      gtk-titlebar = false;
+      window-decoration = false;
+    };
+  };
+
+  programs.wezterm = {
+    enable = true;
+    package = pkgs.wezterm;
+    settings = {
+      color_scheme = "Noctalia";
+      font_size = 12.0;
+      window_background_opacity = 0.5;
+      hide_tab_bar_if_only_one_tab = true;
+      window_padding = {
+        left = 0;
+        right = 0;
+        top = 0;
+        bottom = 0;
+      };
+    };
+    extraConfig = ''
+      return config
+    '';
+  };
+
+  programs.fish = {
+    enable = true;
+    interactiveShellInit = ''
+      set -g fish_greeting
+      set -U pure_symbol_prompt "❯"
+      set -U pure_enable_git true
+    '';
+  };
+
+  programs.neovim = {
+    enable = false;
+    defaultEditor = true;
+    vimAlias = true;
+    viAlias = true;
+
+    plugins = [
+      pkgs.vimPlugins.base16-nvim
+    ];
+
+    initLua = ''
+      vim.opt.termguicolors = true
+      vim.opt.number = true
+      vim.opt.tabstop = 2
+      vim.opt.shiftwidth = 2
+      vim.opt.softtabstop = 2
+      vim.opt.expandtab = true
+
+      local function reload_matugen()
+        package.loaded["matugen"] = nil
+        local ok, matugen = pcall(require, "matugen")
+        if ok and type(matugen.setup) == "function" then
+          matugen.setup()
+        end
+      end
+
+      -- Load on startup
+      reload_matugen()
+
+      -- Auto-reload live whenever Noctalia overwrites ~/.config/nvim/lua/matugen.lua
+      local watcher = vim.uv.new_fs_event()
+      if watcher then
+        local lua_dir = vim.fn.expand("~/.config/nvim/lua")
+        watcher:start(lua_dir, {}, vim.schedule_wrap(function(err, filename)
+          if not err and filename == "matugen.lua" then
+            reload_matugen()
+          end
+        end))
+      end
+    '';
+  };
+
+  programs.nixvim = {
+    enable = true;
+    defaultEditor = true;
+
+    opts = {
+      termguicolors = true;
+      number = true;
+      tabstop = 2;
+      shiftwidth = 2;
+      softtabstop = 2;
+      expandtab = true;
+    };
+
+    plugins.transparent = {
+      enable = true;
+      settings = {
+        extra_groups = [
+          "NormalFloat"
+          "FloatBorder"
+          "NvimTreeNormal"
+          "TelescopeNormal"
+          "TelescopeBorder"
+          "StatusLine"
+          "StatusLineNC"
+        ];
+      };
+    };
+
+    extraPlugins = [
+      pkgs.vimPlugins.base16-nvim
+    ];
+
+    extraConfigLua = ''
+      local function clear_bg()
+        -- Re-trigger transparent.nvim if loaded
+        pcall(vim.cmd, "TransparentEnable")
+
+        -- Ensure base16-nvim specific groups are also cleared
+        local groups = {
+          "Normal",
+          "NormalNC",
+          "NormalFloat",
+          "FloatBorder",
+          "SignColumn",
+          "LineNr",
+          "FoldColumn",
+          "EndOfBuffer",
+          "StatusLine",
+          "StatusLineNC",
+        }
+        for _, group in ipairs(groups) do
+          vim.api.nvim_set_hl(0, group, { bg = "none" })
+        end
+      end
+
+      local function reload_matugen()
+        package.loaded["matugen"] = nil
+        local ok, matugen = pcall(require, "matugen")
+        if ok and type(matugen.setup) == "function" then
+          matugen.setup()
+          clear_bg()
+        end
+      end
+
+      -- Load on startup
+      reload_matugen()
+
+      -- Auto-reload live whenever Noctalia overwrites ~/.config/nvim/lua/matugen.lua
+      local watcher = vim.uv.new_fs_event()
+      if watcher then
+        local lua_dir = vim.fn.expand("~/.config/nvim/lua")
+        watcher:start(lua_dir, {}, vim.schedule_wrap(function(err, filename)
+          if not err and filename == "matugen.lua" then
+            reload_matugen()
+          end
+        end))
+      end
+    '';
+  };
+
+  programs.ranger = {
+    enable = true;
+    extraPackages = with pkgs; [
+      file
+    ];
+    settings = {
+      use_preview_script = true;
+      preview_files = true;
+      preview_images_method = "kitty";
+    };
+    rifle = [
+      {
+        condition = "mime ^video, has umpv, X, flag f";
+        command = ''umpv -- "$@"'';
+      }
+      {
+        condition = "mime ^audio, has umpv, X, flag f";
+        command = ''umpv -- "$@"'';
+      }
+    ];
+  };
+
+  programs.bat = {
+    enable = true;
+    config.theme = "ansi";
+  };
+
+  systemd.user.services.llama-server = {
+    Unit = {
+      Description = "llama.cpp server";
+      After = [ "network.target" ];
+    };
+    Service = {
+      ExecStart = "${pkgs.llama-cpp-vulkan}/bin/llama-server --offline --host 127.0.0.1 --port 8080 -ngl 99";
+      Restart = "on-failure";
+      RestartSec = "5s";
+    };
+    Install = {
+      WantedBy = [ "default.target" ];
+    };
+  };
+
+  programs.nyaa = {
+    enable = true;
+    download_client = "Transmission";
+
+    client.transmission = {
+      base_url = "http://localhost:9090/transmission/rpc";
+      use_magnet = false;
+    };
+  };
+
+  services.mpd = {
+    enable = true;
+    musicDirectory = "/home/yuri/Music";
+
+    network.listenAddress = "any";
+    network.startWhenNeeded = true;
+  };
+
+  services.mpd-mpris = {
+    enable = true;
+    # Optional settings:
+    settings = {
+      # host = "127.0.0.1";
+      # port = 6600;
+      # instance-name = "desktop";
+      # pwd-file = "/run/secrets/mpd-password";
+    };
+  };
+
+  services.scrob = {
+    enable = true;
+    config = {
+      min_duration_seconds = 0.0;
+      min_elapsed = 0.5;
+      timeout_seconds = 240.0;
+    };
+  };
+
+  programs.ncmpcpp = {
+    enable = true;
+    package = pkgs.ncmpcpp.override { visualizerSupport = true; };
+    settings = {
+      ncmpcpp_directory = "/home/yuri/.config/ncmpcpp";
+      lyrics_directory = "/home/yuri/.config/ncmpcpp/lyrics";
+      mpd_host = "localhost";
+      mpd_port = "6600";
+      mpd_connection_timeout = 60;
+      visualizer_data_source = "/tmp/mpd.fifo";
+      visualizer_output_name = "my_fifo";
+      visualizer_in_stereo = "yes";
+      visualizer_type = "ellipse";
+
+      song_list_format = "{$8%a $8_ $2}{%t}$R{%l}";
+      song_status_format = "$2%t$8 on $2%b $8by $2%a$8";
+      statusbar_color = "white";
+      visualizer_color = "red";
+      header_visibility = "no";
+      statusbar_visibility = "yes";
+      colors_enabled = "yes";
+      now_playing_prefix = "_ ";
+      now_playing_suffix = "";
+      autocenter_mode = "yes";
+      centered_cursor = "yes";
+      progressbar_look = "── ";
+      titles_visibility = "no";
+      mouse_support = "yes";
+      mouse_list_scroll_whole_page = "yes";
+      discard_colors_if_item_is_selected = "yes";
+      progressbar_color = "red";
+      progressbar_elapsed_color = "white";
+      visualizer_look = "●|";
+      ignore_leading_the = "yes";
+
+      # playlist_display_mode = "classic";
+    };
+  };
+
+  xdg.configFile."noctalia/templates/modernz.conf".source = ./configs/noctalia/templates/modernz.conf;
+  xdg.configFile."noctalia/templates.toml".source = ./configs/noctalia/templates.toml;
+
+  programs.mpv = {
+    enable = true;
+    config = {
+      save-watch-history = true;
+      screenshot-directory = "~/Pictures/Screenshots/Linux";
+      keep-open = "yes"; # or "always" to stay open even on playlist end / loop
+      osc = "no";
+      border = "no";
+      vidscale = "no";
+    };
+
+    scripts = with pkgs.mpvScripts; [
+      modernz
+      mpris
+      thumbfast
+    ];
+
+    scriptOpts = {
+      context_menu = {
+        scale_with_window = false;
+        # Optional: set a fixed base font size (default is 14)
+        # font_size = 14;
+      };
+      modernz = {
+        idlescreen = "no"; # Disable ModernZ's built-in vector logo
+        icon_theme = "fluent";
+        layout = "modern";
+      };
+    };
+  };
+
+  programs.iamb = {
+    enable = true;
+
+    settings = {
+      default_profile = "personal";
+
+      profiles.personal = {
+        user_id = "@yurisuika:4d2.org";
+        # url = "https://matrix.example.com"; # Optional: Only needed if your homeserver domain differs from your user_id
+      };
+
+      settings = {
+        notifications.enabled = true;
+        image_preview = {
+          protocol = {
+            type = "kitty";
+            size = { width = 66; height = 10; };
+          };
+        };
+
+        sort.rooms = [ "favorite" "lowpriority" "unread" "name" ];
+      };
+    };
+  };
+
+  xdg.configFile."discordo/config.toml".source = (pkgs.formats.toml { }).generate "discordo-config" {
+    ui = {
+      members_tree.visible = false;
+
+      messages_list = {
+        image_protocol = "kitty"; # Options: "auto", "kitty", or "halfblocks"
+        compact = true;
+
+        attachments = {
+          preview = true;
+          show_links = true;
+          allowed_mime_types = [ "image/*" "video/*" "audio/*" ];
+        };
+
+        avatars = {
+          preview = true;
+          height = 1;
+        };
+      };
+    };
+  };
+
+  programs.vesktop = {
+    enable = true;
+
+    vencord.mutableSettings = true; # Merges Nix settings into a writable JSON file so UI changes stick
+
+    vencord.settings = {
+      autoUpdate = true;
+      autoUpdateNotification = true;
+      notifyAboutUpdates = true;
+
+      plugins = {
+        AddAttachments.enabled = true;
+        AlwaysAnimate.enabled = true;
+        ClearURLs.enabled = true;
+        ColorSighted.enabled = false;
+        DirectFileDownload.enabled = true;
+        FakeNitro.enabled = true;
+        FixYoutubeEmbeds.enabled = true;
+        GifPaste.enabled = true;
+        IrcColors.enabled = false;
+        NoProfileThemes.enabled = true;
+        oneko.enabled = false;
+        SilentMessageToggle.enabled = true;
+        SilentTypine.enabled = true;
+        TypingIndicator.enabled = true;
+        VoiceDownload.enabled = true;
+        VoiceMessages.enabled = true;
+      };
+    };
+  };
+
+  # xdg.configFile."VSCodium/User/settings.json".force = true;
+
+  programs.vscodium = {
+    enable = true;
+    # profiles.default = {
+    #   extensions = [
+    #     extensions.open-vsx.noctalia.noctaliatheme
+    #     extensions.open-vsx.jnoortheen.nix-ide
+    #   ];
+    #   userSettings = {
+    #     "workbench.colorTheme" = "NoctaliaTheme";
+    #   };
+    # };
+  };
+
+  programs.zed-editor = {
+    enable = true;
+    package = pkgs.zed-editor;
+    defaultEditor = false;
+
+    extraPackages = with pkgs; [
+      nixd
+      alejandra
+    ];
+
+    extensions = [
+      "nix"
+      "toml"
+    ];
+
+    userSettings = {
+      vim_mode = false;
+      ui_font_size = 14;
+      buffer_font_size = 12;
+      telemetry = {
+        diagnostics = false;
+        metrics = false;
+      };
+      theme = {
+        mode = "system";
+        dark = "Noctalia";
+        light = "Noctalia";
+      };
+    };
+
+    mutableUserSettings = true;
+  };
+
+  xdg.configFile."tremc/settings.cfg".source = ./configs/tremc/settings.cfg;
+  xdg.configFile."noctalia/templates/stig.theme".source = ./configs/noctalia/templates/stig.theme;
+  xdg.configFile."stig/rc".source = ./configs/stig/rc;
+
+  programs.rtorrent = {
+    enable = false;
+
+    extraConfig = ''
+      # Default download and session directories
+      directory.default.set = ~/Torrents
+      session.path.set = ~/Torrents/.session
+
+      # Listening port range
+      network.listen.port.range.set = 51413-51413
+      network.listen.port.random.set = no
+
+      # Enable DHT and Peer Exchange (disable for private trackers)
+      dht.mode.set = auto
+      protocol.pex.set = yes
+
+      # Watch directory: automatically start .torrent files dropped here
+      schedule = watch_directory, 5, 5, ((load.start, "~/Torrents/*.torrent"))
+    '';
+  };
+
+  programs.starship = {
+    enable = true;
+    enableFishIntegration = true;
+    settings = {
+      add_newline = false;
+      format = "$all$character"; # Sngle-line prompt
+    };
+  };
+
+  programs.fzf = {
+    enable = true;
+    enableFishIntegration = true;
+  };
+
+  programs.eza = {
+    enable = true;
+    enableFishIntegration = true;
+  };
+
+  programs.ripgrep.enable = true;
+
+  programs.noctalia = {
+    enable = true;
+
+    settings = { # This may also be a string or path to a .toml file.
+      plugins = {
+        enabled = [
+          # "0rz0rz0rz/umbriel-settings"
+          "dotnetrob/cat"
+          # "muhammadessam/umbriel-monitor-control"
+          "noctalia/kaomoji"
+          "noctalia/notes"
+          "noctalia/timer"
+          "noctalia/umbriel-companion"
+          "noctalia/umbriel-shaders"
+          "oldirtty/color_picker"
+          # "prponkshe/umbriel-displays"
+          "yuuto/calculator"
+        ];
+        source = [
+          {
+            name = "official";
+            kind = "path";
+            location = "${inputs.noctalia-plugins}";
+            enabled = true;
+          }
+          {
+            name = "community";
+            kind = "path";
+            location = "${inputs.noctalia-community-plugins}";
+            enabled = true;
+          }
+        ];
+      };
+
+      theme = {
+        mode = "dark";
+        source = "community";
+        builtin = "Macaron";
+        templates = {
+          enable_builtin_templates = true;
+          builtin_ids = [
+            "ghostty"
+            "gtk3"
+            "gtk4"
+            "luciole"
+            "umbriel"
+            "qt"
+            "wezterm"
+          ];
+          enable_community_templates = true;
+          community_ids = [
+            "bat"
+            "discord"
+            "eza"
+            "fastfetch"
+            "fzf"
+            "neovim"
+            "pywalfox"
+            "sable"
+            "starship"
+            "steam"
+            "vscdoe"
+            "zed"
+          ];
+          user.stig = {
+            input_path = "${config.xdg.configHome}/noctalia/templates/stig.theme";
+            output_path = "${config.xdg.configHome}/stig/noctalia.theme";
+          };
+        };
+      };
+
+      wallpaper = {
+        enabled = true;
+        default.path = "/home/yuri/Pictures/Waifus/Aiura/__uehara_ayuko_iwasawa_saki_and_amaya_kanaka_aiura_drawn_by_yuuki_tatsuya__3573d053d2788ee5eb64ff493b5c667f.png";
+      };
+
+      accessibility = {
+        font_scale = 1;
+      };
+
+      shell = {
+        show_location = false;
+        polkit_agent = true;
+        avatar_path = "/home/yuri/Pictures/Waifus/Love Lab/__tanahashi_suzune_love_lab_drawn_by_shirokuro_neko_ouma_haruka__aaeb616c3e134c488142c4b75ff7008a.png";
+        font_family = "monospace";
+        colorize_icons = true;
+        settings_window_translucent = true;
+        shadow = {
+          alpha = 0.0; # Default is 0.55
+          direction = "down";
+        };
+        umbriel_audio_provider_enabled = true;
+        panel = {
+          transparency_mode = "glass"; # Options: "solid", "soft", "glass"
+          shadow = false;
+          session_placement = "floating";
+          session_position = "center";
+          control_center_placement = "floating";
+          control_center_position = "center";
+          wallpaper_placement = "floating"; # "attached", "floating"
+          wallpaper_position = "center";
+          floating_offset = windowGap;
+        };
+        launcher = {
+          colorize_icons = true;
+        };
+        greeter_sync = {
+          auto_sync = true;
+        };
+      };
+
+      bar.default = {
+        background_opacity = backgroundOpacity;
+        compositor_blur = true;
+        shadow = false;
+        contact_shadow = false;
+        thickness = 36;
+        radius = cornerRadius;
+        margin_ends = windowGap;
+        margin_edge = windowGap;
+        start = [
+          # "launcher"
+          # "wallpaper"
+          # "barrulus/umbriel-shaders:shaders-bar"
+          "workspaces"
+        ];
+        center = [
+          "clock"
+        ];
+        end = [
+          "media"
+          "tray"
+          "oldirtty/color_picker:widget"
+          "yuuto/calculator:bar"
+          "screenshot"
+          "clipboard"
+          "umbriel_layout"
+          "notifications"
+          "audio_visualizer"
+          # "network"
+          # "bluetooth"
+          # "volume"
+          # "brightness"
+          # "battery"
+          # "control-center"
+          # "session"
+        ];
+      };
+
+      osd = {
+        position = "top_right";
+        offset_x = windowGap;
+        offset_y = windowGap;
+        radius = cornerRadius;
+        background_opacity = backgroundOpacity;
+        compositor_blur = true;
+        hide_delay_ms = 5000;
+      };
+
+      dock = {
+        shadow = false;
+        icon_shadow = false;
+        background_opacity = backgroundOpacity;
+        compositor_blur = true;
+      };
+
+      widget = {
+        media = {
+          max_length = 640;
+          art_size = 16;
+          hide_album_art = true;
+          hide_when_no_media = true;
+          hide_when_idle = true;
+          title_scroll = "on_hover";
+        };
+
+        tray = {
+          drawer = true;
+          colorize_icons = true;
+          icon_type = "symbolic";
+        };
+
+        network = {
+          show_label = false;
+        };
+
+        audio-vis = {
+          show_when_idle = true;
+        };
+
+        umbriel_layout = {
+          type = "noctalia/umbriel-companion:bar";
+          # Optional widget display settings:
+          # show_layout_name = true;
+          # show_workspace_name = false;
+          # scroll_cycles_layout = true;
+        };
+      };
+
+      plugin_settings."noctalia/umbriel-companion" = {
+        panel_placement = "floating";
+        panel_position = "center";
+        panel_layer = "overlay";
+        panel_open_near_click = false;
+      };
+
+      plugin_settings."yuuto/calculator" = {
+        panel_placement = "floating";
+        panel_position = "center";
+      };
+
+      plugin_settings."oldirtty/color_picker" = {
+        picker_tool = "grim_slurp";
+        main-colorspace = "hex";
+        notify-on-copy = true;
+      };
+
+      plugin_settings."muhammadessam/umbriel-monitor-control" = {
+        config_path = "~/.config/umbriel/monitors.toml";
+      };
+    };
+  };
+
+  programs.luciole = {
+    enable = true;
+    settings = {
+      browser = {
+        view_mode = "grid";
+        show_hidden = false;
+        background_opacity = backgroundOpacity;
+      };
+    };
+  };
+
+  programs.umbriel = {
+    enable = true;
+
+    settings = {
+      general = {
+        autostart = [ "noctalia" ];
+      };
+
+      include.optional.files = [
+        "~/.config/umbriel/noctalia.toml"
+        "noctalia-shaders.toml"
+        "~/.config/umbriel/outputs.toml"
+        "~/.config/umbriel/monitors.toml"
+      ];
+
+      # output.HDMI-A-1 = {
+      #   mode = "3840x2160@120";
+      #   hdr = "on";
+      # };
+
+      layout = {
+        gap = windowGap;
+        mode = "stacking"; # "scrolling", "dwindle", "master", or "stacking"
+      };
+
+      input = {
+        keyboard = {
+          layout = "us";
+          numlock_toggle = true;
+        };
+        touchpad = {
+          enabled = true;
+          tap = true;
+          natural_scroll = true;
+        };
+        mouse = {
+          accel_profile = "flat";
+          sensitivity = 0.0;
+        };
+      };
+
+      appearance = {
+        prefer_no_csd = true;
+        border_width = 0;
+        corner_radius = cornerRadius;
+        drag_opacity = 0.9;
+        blur = {
+          enabled = true;
+          optimized = false;
+          passes = 3;
+          radius = 16;
+          noise = 0.05;
+          brightness = 1;
+          contrast = 1;
+          saturation = 1.5;
+        };
+        shadow = {
+          enabled = false;
+        };
+      };
+
+      window_rule = [
+        {
+          match.app_id = "^(pavucontrol|nm-connection-editor|blueman-manager)$";
+          default_floating = true;
+        }
+        {
+          match.title = "^Picture-in-Picture$";
+          default_pinned = true;
+        }
+        {
+          match.app_id = "^dev\\.noctalia\\.Noctalia$";
+          default_floating = true;
+          default_floating_size_px = { width = 1440; height = 900; };
+        }
+        {
+          match.app_id = "^com.gabm.satty$";
+          default_floating = true;
+          default_fullscreen = true;
+        }
+        {
+          match.app_id = "^(com.mitchellh.ghostty|org.wezfurlong.wezterm)$";
+          blur = true;
+        }
+        {
+          match.app_id = "luciole|firefox|sable|vesktop|mpv";
+          blur = true;
+        }
+        {
+          match = {
+            app_id = "dev.noctalia.Noctalia";
+            title = "^Noctalia Settings$";
+          };
+          blur = true;
+          blur_ignore_alpha = blurCutoff;
+        }
+      ];
+
+      layer_rule = [
+        {
+          match.namespace = "^noctalia-(bar-[^\"]+|notification|dock|panel|attached-panel|osd)$";
+          blur = true;
+          blur_ignore_alpha = blurCutoff;
+          blur_optimized = false;
+          blur_popups = true;
+        }
+      ];
+
+      keybinds = {
+        "Mod+Return" = "spawn ghostty";
+        "Mod+Q" = "window-close";
+        "Mod" = "spawn noctalia msg panel-toggle launcher";
+
+        # Swap current window mode
+        "Mod+T" = {
+          action = "window-toggle-floating";
+          repeat = false;
+        };
+
+        # Cycle through specific layout modes on the current workspace
+        "Mod+G" = {
+          action = "workspace-set-layout toggle scrolling dwindle master stacking";
+          repeat = false;
+        };
+
+        # Or jump directly to a specific layout mode
+        "Mod+Shift+U" = "workspace-set-layout scrolling";
+        "Mod+Shift+I" = "workspace-set-layout dwindle";
+        "Mod+Shift+O" = "workspace-set-layout master";
+        "Mod+Shift+P" = "workspace-set-layout stacking";
+
+        # Switch to workspace 1–9
+        "Mod+1" = "workspace-switch 1";
+        "Mod+2" = "workspace-switch 2";
+        "Mod+3" = "workspace-switch 3";
+        "Mod+4" = "workspace-switch 4";
+        "Mod+5" = "workspace-switch 5";
+        "Mod+6" = "workspace-switch 6";
+        "Mod+7" = "workspace-switch 7";
+        "Mod+8" = "workspace-switch 8";
+        "Mod+9" = "workspace-switch 9";
+
+        # Toggle back to the previously active workspace
+        "Mod+Tab" = "workspace-focus-last";
+
+        # Switch to previous / next workspace
+        "Mod+Page_Up" = "workspace-previous";
+        "Mod+Page_Down" = "workspace-next";
+
+        # Optional: scroll wheel with cooldown (built-in default behavior)
+        "Mod+WheelUp" = { action = "workspace-previous"; cooldown_ms = 150; };
+        "Mod+WheelDown" = { action = "workspace-next"; cooldown_ms = 150; };
+
+        # Move focused window to previous / next workspace (and follow)
+        "Mod+Shift+Page_Up" = "window-move-to-workspace-previous";
+        "Mod+Shift+Page_Down" = "window-move-to-workspace-next";
+
+        # Move focused window to previous / next workspace (without switching your view)
+        "Mod+Ctrl+Shift+Page_Up" = "window-move-to-workspace-silent-previous";
+        "Mod+Ctrl+Shift+Page_Down" = "window-move-to-workspace-silent-next";
+
+        # Move focused window to workspace 1–9 (and follow)
+        "Mod+Shift+1" = "window-move-to-workspace 1";
+        "Mod+Shift+2" = "window-move-to-workspace 2";
+        "Mod+Shift+3" = "window-move-to-workspace 3";
+        "Mod+Shift+4" = "window-move-to-workspace 4";
+        "Mod+Shift+5" = "window-move-to-workspace 5";
+        "Mod+Shift+6" = "window-move-to-workspace 6";
+        "Mod+Shift+7" = "window-move-to-workspace 7";
+        "Mod+Shift+8" = "window-move-to-workspace 8";
+        "Mod+Shift+9" = "window-move-to-workspace 9";
+
+        # Fullscreen capture -> open in Satty (crop/annotate inside Satty)
+        "Print" = ''spawn sh -c 'grim -t ppm - | satty --filename - --fullscreen --output-filename "$HOME/Pictures/Screenshots/Linux/$(date +%Y-%m-%d_%H-%M-%S).png"' '';
+
+        # Pre-selected region -> open in Satty
+        "Shift+Print" = ''spawn sh -c 'grim -g "$(slurp)" -t ppm - | satty --filename - --output-filename "$HOME/Pictures/Screenshots/Linux/$(date +%Y-%m-%d_%H-%M-%S).png"' '';
+
+        #  Fullscreen capture -> open in Satty (clipboard-focused, Enter copies & exits)
+        "Ctrl+Shift+Print" = ''spawn sh -c 'grim -t ppm - | satty --filename - --fullscreen --early-exit --copy-command wl-copy' '';
+      };
+    };
+  };
+
+  home.stateVersion = "26.11";
+}

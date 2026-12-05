@@ -1,0 +1,12 @@
+set connect.host 127.0.0.1
+set connect.port 9091
+set tui.theme ~/.config/stig/noctalia.theme
+
+set tui.poll 5
+# set columns.torrents size downloaded uploaded ratio seeds peers status eta %downloaded rate-down rate-up name
+set columns.torrents name downloaded size ratio eta seeds peers status
+
+tab ls all
+
+tui hide topbar
+tui hide bottombar.diskspace
