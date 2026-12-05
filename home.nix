@@ -72,7 +72,6 @@ in
     hyfetch
     lazygit
     libnotify
-    llama-cpp-vulkan
     lm_sensors
     loupe
     mangap
@@ -383,21 +382,6 @@ in
   programs.bat = {
     enable = true;
     config.theme = "ansi";
-  };
-
-  systemd.user.services.llama-server = {
-    Unit = {
-      Description = "llama.cpp server";
-      After = [ "network.target" ];
-    };
-    Service = {
-      ExecStart = "${pkgs.llama-cpp-vulkan}/bin/llama-server --offline --host 127.0.0.1 --port 8080 -ngl 99";
-      Restart = "on-failure";
-      RestartSec = "5s";
-    };
-    Install = {
-      WantedBy = [ "default.target" ];
-    };
   };
 
   programs.nyaa = {

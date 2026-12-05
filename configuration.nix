@@ -229,9 +229,8 @@ in
     package = pkgs.llama-cpp-vulkan;  
 
     settings = {
-      # model = "/path/to/your/model.gguf";
-      hf-repo = "rakshazi/Dark-Scarlett-v1.0-26B-A4B-Uncensored:Q8_0";
-      offline = true; # Use already-cached files without hitting Hugging Face
+      hf-repo = "rakshazi/Dark-Scarlett-v1.0-26B-A4B-Uncensored-GGUF:Q8_0";
+      offline = false;
       host = "127.0.0.1";
       port = 8080;
       ctx-size = 262144;
@@ -241,9 +240,32 @@ in
     openFirewall = false;
   };
 
-  systemd.services.llama-cpp.environment = {
-    HF_HOME = "/run/media/yuri/Data/AI/huggingface";
-    LLAMA_CACHE = "/run/media/yuri/Data/AI/huggingface/hub";
+  systemd.services.llama-cpp = {
+    serviceConfig = {
+      CacheDirectory = "llama-cpp";
+      BindReadOnlyPaths = [
+        "/run/media/yuri/Data/AI/huggingface"
+      ];
+    };
+
+    environment = {
+      XDG_CACHE_HOME = "/var/cache/llama-cpp";
+      MESA_SHADER_CACHE_DIR = "/var/cache/llama-cpp";
+
+      HF_HOME = "/run/media/yuri/Data/AI/huggingface";
+      HF_HUB_CACHE = "/run/media/yuri/Data/AI/huggingface/hub";
+      LLAMA_CACHE = "/run/media/yuri/Data/AI/huggingface/hub";
+    };
+  };
+
+  systemd.user.services.llama-server = {
+    description = "llama-server background service";
+    wantedBy = [ "default.target" ];
+    after = [ "network.target" ];
+    serviceConfig = {
+      ExecStart = "${pkgs.llama-cpp-vulkan}/bin/llama-server --host 127.0.0.1 --port 9931";
+      Restart = "on-failure";
+    };
   };
 
   nixpkgs.config = {
