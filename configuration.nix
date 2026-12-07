@@ -13,16 +13,42 @@ in
 
   nixpkgs.overlays = [ inputs.millennium.overlays.default ];
 
-  boot.loader.systemd-boot.enable = true;
-  boot.loader.efi.canTouchEfiVariables = true;
-  boot.kernelPackages = pkgs.linuxPackages_testing;
-  boot.kernelParams = [ "quiet" "amdgpu.dc_feature_mask=0x400" ];
-  boot.supportedFilesystems = [ "ntfs" ];
+  boot = {
+    plymouth = {
+      enable = true;
+      theme = "lone";
+      themePackages = with pkgs; [ (adi1090x-plymouth-themes.override { selected_themes = [ "lone" ]; }) ];
+    };
+
+    loader = {
+      timeout = 0;
+      systemd-boot.enable = true;
+      efi.canTouchEfiVariables = true;
+    };
+
+    consoleLogLevel = 0;
+    kernelPackages = pkgs.linuxPackages_testing;
+    kernelParams = [
+      "amdgpu.dc_feature_mask=0x400"
+      "quiet"
+      "splash"
+      "boot.shell_on_fail"
+      "loglevel=3"
+      "rd.udev.log_level=3"
+      "udev.log_priority=3"
+      "rd.systemd.show_status=auto"
+    ];
+
+    supportedFilesystems = [ "ntfs" ];
+
+    initrd.kernelModules = [ "amdgpu" ];
+  };
 
   systemd.tmpfiles.rules = [
     "L+ /var/lib/gdm/seat0/config/monitors.xml - - - - ${gdmMonitors}"
   ];
 
+  hardware.enableRedistributableFirmware = true;
   hardware.graphics.enable = true;
   hardware.graphics.enable32Bit = true;
   hardware.bluetooth = {
@@ -64,7 +90,7 @@ in
     isNormalUser = true;
     description = "yuri";
     shell = pkgs.fish; # zsh fish
-    extraGroups = [ "networkmanager" "wheel" "mpd" "video" "transmission" ];
+    extraGroups = [ "networkmanager" "wheel" "mpd" "video" "render" "transmission" ];
   };
 
   security.sudo = {
@@ -104,15 +130,6 @@ in
     variant = "";
   };
 
-  services.mpdscribble = {
-    enable = true;
-    verbose = 3;
-    endpoints."last.fm" = {
-      username = "yurisuika";
-      passwordFile = "/run/media/yuri/Data/secrets/lastfm";
-    };
-  };
-
   services.udisks2.enable = true;
   services.gvfs.enable = true;
   services.devmon.enable = false;
@@ -145,10 +162,10 @@ in
         theme_mode = "dark";
         font_family = "monospace";
         corner_radius_scale = 1.0;
+        hide_logo = true;
 
         wallpaper = {
-          path = "/home/yuri/Downloads/pape.png";
-          # path = "/home/yuri/Pictures/Waifus/Aiura/__uehara_ayuko_iwasawa_saki_and_amaya_kanaka_aiura_drawn_by_yuuki_tatsuya__3573d053d2788ee5eb64ff493b5c667f.png"; # Must be readable by the greetd user
+          path = "/home/yuri/Pictures/Waifus/Aiura/__uehara_ayuko_iwasawa_saki_and_amaya_kanaka_aiura_drawn_by_yuuki_tatsuya__3573d053d2788ee5eb64ff493b5c667f.png"; # Must be readable by the greetd user
           fill_mode = "crop"; # center, crop, fit, stretch, repeat, or span
           blur = 0.5;
           tint = 0.2;
@@ -176,6 +193,8 @@ in
   programs.zsh.enable = true;
   programs.fish.enable = true;
 
+  services.flatpak.enable = true;
+
   programs.steam = {
     enable = true;
     remotePlay.openFirewall = true;
@@ -190,6 +209,15 @@ in
       set -g mouse on
       set -g base-index 1
     '';
+  };
+
+  services.jellyfin = {
+    enable = true;
+    openFirewall = true;
+    user = "yuri";
+    group = "users";
+    # dataDir = "/run/media/yuri/Software/Jellyfin/Data";
+    # cacheDir = "/run/media/yuri/Software/Jellyfin/Data/cache";
   };
 
   systemd.services.transmission.serviceConfig = {
@@ -234,7 +262,7 @@ in
       offline = true; # Use already-cached files without hitting Hugging Face
       host = "127.0.0.1";
       port = 8080;
-      ctx-size = 262144;
+      ctx-size = 65536;
       n-gpu-layers = 99;
     };
 
@@ -263,6 +291,7 @@ in
     git
     gparted
     jq
+    ntfs3g
     ripgrep
     tree
     tuigreet

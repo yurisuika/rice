@@ -49,6 +49,11 @@
     };
     millennium.url = "github:SteamClientHomebrew/Millennium?dir=packages/nix";
     nix-vscode-extensions.url = "github:nix-community/nix-vscode-extensions";
+    artcraft = {
+      url = "github:devitek/artcraft-nixos";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    hytale-launcher.url = "github:JPyke3/hytale-launcher-nix";
   };
 
   outputs = inputs @ { self, nixpkgs, home-manager, ... }: {

@@ -12,6 +12,18 @@ let
     version = "0-unstable-${inputs.discordo-src.lastModifiedDate or "git"}";
     src = inputs.discordo-src;
     vendorHash = "sha256-7M1jZvuhT58TwcXe78TOuwWh6yRIfmcGgP+2P8ssv2A=";
+
+    nativeBuildInputs = (oldAttrs.nativeBuildInputs or [ ]) ++ [
+      pkgs.makeWrapper
+    ];
+
+    postFixup = (oldAttrs.postFixup or "") + ''
+      wrapProgram $out/bin/discordo \
+        --prefix LD_LIBRARY_PATH : "${pkgs.lib.makeLibraryPath [
+          pkgs.alsa-lib
+          pkgs.libpulseaudio
+        ]}"
+    '';
   });
 
   mangap = pkgs.buildGoModule rec {
@@ -39,6 +51,7 @@ in
     inputs.umbriel.homeModules.default
     inputs.scrob.homeModules.default
     inputs.nyaa.homeManagerModule
+    inputs.artcraft.homeManagerModules.default
   ];
 
   home.shellAliases = {
@@ -60,8 +73,10 @@ in
   };
 
   home.packages = with pkgs; [
+    astroterm
     brightnessctl
     cbirds
+    cmatrix
     # discordo # See below
     discordo-latest
     dust
@@ -70,12 +85,14 @@ in
     grim
     htop
     hyfetch
+    # jellyfin-mpv-shim
     lazygit
     libnotify
     llama-cpp-vulkan
     lm_sensors
     loupe
     mangap
+    # miniaudio
     mpc
     # musikcube # It's... meh
     ncdu
@@ -85,12 +102,14 @@ in
     nixpkgs-fmt
     numbat
     oneko
+    papirus-icon-theme
     pciutils
     pfetch
     pipes
     playerctl
     puddletag
     pulse-visualizer
+    python3Packages.huggingface-hub
     # pywal # Use 16 to get stuff actually working
     pywal16
     pywalfox-native
@@ -113,6 +132,7 @@ in
     zip unzip p7zip # All the zips
 
     inputs.clip-studio-paint.packages.${pkgs.stdenv.hostPlatform.system}.clip-studio-paint-latest
+    inputs.hytale-launcher.packages.${pkgs.system}.default
     inputs.steam-tui.packages.${pkgs.stdenv.hostPlatform.system}.default
 
     (writeShellApplication { # Allows playing Steam games with fuzzy search using `steam-pick`
@@ -368,16 +388,6 @@ in
       preview_files = true;
       preview_images_method = "kitty";
     };
-    rifle = [
-      {
-        condition = "mime ^video, has umpv, X, flag f";
-        command = ''umpv -- "$@"'';
-      }
-      {
-        condition = "mime ^audio, has umpv, X, flag f";
-        command = ''umpv -- "$@"'';
-      }
-    ];
   };
 
   programs.bat = {
@@ -488,10 +498,10 @@ in
       keep-open = "yes"; # or "always" to stay open even on playlist end / loop
       osc = "no";
       border = "no";
-      vidscale = "no";
     };
 
     scripts = with pkgs.mpvScripts; [
+      # uosc
       modernz
       mpris
       thumbfast
@@ -585,8 +595,14 @@ in
         TypingIndicator.enabled = true;
         VoiceDownload.enabled = true;
         VoiceMessages.enabled = true;
+        VolumeBooster.enabled = true;
       };
     };
+  };
+
+  programs.artcraft = {
+    enable = true;
+    apps = [ "photocraft" "soundcraft" ];
   };
 
   # xdg.configFile."VSCodium/User/settings.json".force = true;
@@ -792,6 +808,10 @@ in
         greeter_sync = {
           auto_sync = true;
         };
+        window_switcher = {
+          style = "grid"; # Options: "carousel", "compact", "grid", "icons"
+          mru = true;         # Sort by most recently used
+        };
       };
 
       bar.default = {
@@ -832,11 +852,18 @@ in
         ];
       };
 
+      notification = {
+        position = "top_right";
+        offset_x = windowGap;
+        offset_y = windowGap;
+        background_opacity = backgroundOpacity;
+        compositor_blur = true;
+      };
+
       osd = {
         position = "top_right";
         offset_x = windowGap;
         offset_y = windowGap;
-        radius = cornerRadius;
         background_opacity = backgroundOpacity;
         compositor_blur = true;
         hide_delay_ms = 5000;
@@ -863,7 +890,11 @@ in
           drawer = true;
           colorize_icons = true;
           icon_type = "symbolic";
-        };
+          detached_panel = true;
+          drawer_columns = 3;
+          drawer_item_size = 20;
+          drawer_background_opacity = 0.85;
+      };
 
         network = {
           show_label = false;
@@ -979,6 +1010,7 @@ in
       };
 
       window_rule = [
+        # Placement
         {
           match.app_id = "^(pavucontrol|nm-connection-editor|blueman-manager)$";
           default_floating = true;
@@ -997,19 +1029,9 @@ in
           default_floating = true;
           default_fullscreen = true;
         }
+
+        # Blur
         {
-          match.app_id = "^(com.mitchellh.ghostty|org.wezfurlong.wezterm)$";
-          blur = true;
-        }
-        {
-          match.app_id = "luciole|firefox|sable|vesktop|mpv";
-          blur = true;
-        }
-        {
-          match = {
-            app_id = "dev.noctalia.Noctalia";
-            title = "^Noctalia Settings$";
-          };
           blur = true;
           blur_ignore_alpha = blurCutoff;
         }
@@ -1025,16 +1047,38 @@ in
         }
       ];
 
+      scratchpad = [
+        {
+          name = "terminal";
+          spawn_when_empty = "ghostty";
+          hide_when_empty = true;
+          proportional_size = true;
+        }
+      ];
+
       keybinds = {
-        "Mod+Return" = "spawn ghostty";
-        "Mod+Q" = "window-close";
+        # Launcher
         "Mod" = "spawn noctalia msg panel-toggle launcher";
 
+        # Term
+        "Mod+Return" = "spawn ghostty";
+
+        # Window Switcher
+        "Alt+Tab" = "spawn noctalia msg window-switcher";
+        "Alt+Shift+Tab" = "spawn noctalia msg window-switcher --prev";
+
+        # Window Controls
+        "Mod+Q" = "window-close";
+
         # Swap current window mode
-        "Mod+T" = {
+        "Mod+grave" = {
           action = "window-toggle-floating";
           repeat = false;
         };
+
+        # Scratchpad
+        "Mod+Space" = "scratchpad-toggle terminal";
+        "Mod+Shift+Space" = "window-toggle-scratchpad terminal";
 
         # Cycle through specific layout modes on the current workspace
         "Mod+G" = {
