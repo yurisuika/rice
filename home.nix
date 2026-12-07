@@ -82,6 +82,7 @@ in
     dust
     evince
     fastfetch
+    gradle
     grim
     htop
     hyfetch
@@ -94,6 +95,7 @@ in
     mangap
     # miniaudio
     mpc
+    musicpresence
     # musikcube # It's... meh
     ncdu
     neo
@@ -102,13 +104,13 @@ in
     nixpkgs-fmt
     numbat
     oneko
-    papirus-icon-theme
     pciutils
     pfetch
     pipes
     playerctl
     puddletag
     pulse-visualizer
+    python3
     python3Packages.huggingface-hub
     # pywal # Use 16 to get stuff actually working
     pywal16
@@ -180,7 +182,13 @@ in
     x11.enable = true;
   };
 
-  gtk.enable = true; # Required for home.pointerCursor.gtk.enable to take effect
+  gtk = {
+    enable = true; # Required for home.pointerCursor.gtk.enable to take effect
+    iconTheme = {
+      name = "Papirus-Dark"; # or "Papirus" or "Papirus-Light"
+      package = pkgs.papirus-icon-theme;
+    };
+  };
 
   services.cliphist.enable = true;
 
@@ -200,6 +208,7 @@ in
     };
   };
 
+  # Nuke the border from Adwaita
   xdg.configFile."ghostty/custom.css".text = ''
     window {
       padding: 0px;
@@ -218,8 +227,8 @@ in
       font-size = 12;
       gtk-custom-css = "~/.config/ghostty/custom.css";
       window-padding-balance = "equal";
-      window-padding-x = 0;
-      window-padding-y = 0;
+      window-padding-x = 8;
+      window-padding-y = 8;
       adjust-cell-height = 1;
       background-opacity = backgroundOpacity;
       gtk-titlebar = false;
@@ -420,6 +429,19 @@ in
     };
   };
 
+  # Using Music Presence instead
+  # services.mpd-discord-rpc = {
+  #   enable = true;
+  #   settings = {
+  #     hosts = [ "127.0.0.1:6600" ];
+  #     format = {
+  #       details = "$title";
+  #       state = "$artist - $album";
+  #       timestamp = "elapsed";
+  #     };
+  #   };
+  # };
+
   services.mpd = {
     enable = true;
     musicDirectory = "/home/yuri/Music";
@@ -571,6 +593,10 @@ in
   programs.vesktop = {
     enable = true;
 
+    settings = {
+      arRPC = true;
+    };
+
     vencord.mutableSettings = true; # Merges Nix settings into a writable JSON file so UI changes stick
 
     vencord.settings = {
@@ -609,6 +635,7 @@ in
 
   programs.vscodium = {
     enable = true;
+    package = pkgs.vscodium.fhs;
     # profiles.default = {
     #   extensions = [
     #     extensions.open-vsx.noctalia.noctaliatheme
@@ -782,9 +809,11 @@ in
       shell = {
         show_location = false;
         polkit_agent = true;
+        polkit_colorize_icons = true;
         avatar_path = "/home/yuri/Pictures/Waifus/Love Lab/__tanahashi_suzune_love_lab_drawn_by_shirokuro_neko_ouma_haruka__aaeb616c3e134c488142c4b75ff7008a.png";
         font_family = "monospace";
         colorize_icons = true;
+        screen_time_colorize_icons = true;
         settings_window_translucent = true;
         shadow = {
           alpha = 0.0; # Default is 0.55
@@ -807,10 +836,12 @@ in
         };
         greeter_sync = {
           auto_sync = true;
+          colorize_icons = true;
         };
         window_switcher = {
           style = "grid"; # Options: "carousel", "compact", "grid", "icons"
           mru = true;         # Sort by most recently used
+          colorize_icons = true;
         };
       };
 
@@ -852,12 +883,17 @@ in
         ];
       };
 
+      audio = {
+        colorize_icons = true;
+      };
+
       notification = {
         position = "top_right";
         offset_x = windowGap;
         offset_y = windowGap;
         background_opacity = backgroundOpacity;
         compositor_blur = true;
+        colorize_icons = true;
       };
 
       osd = {

@@ -195,6 +195,11 @@ in
 
   services.flatpak.enable = true;
 
+  programs.appimage = {
+    enable = true;
+    binfmt = true;
+  };
+
   programs.steam = {
     enable = true;
     remotePlay.openFirewall = true;
@@ -257,9 +262,8 @@ in
     package = pkgs.llama-cpp-vulkan;  
 
     settings = {
-      # model = "/path/to/your/model.gguf";
-      hf-repo = "rakshazi/Dark-Scarlett-v1.0-26B-A4B-Uncensored:Q8_0";
-      offline = true; # Use already-cached files without hitting Hugging Face
+      hf-repo = "rakshazi/Dark-Scarlett-v1.0-26B-A4B-Uncensored:Q4_K_M";
+      offline = false;
       host = "127.0.0.1";
       port = 8080;
       ctx-size = 65536;
@@ -290,6 +294,7 @@ in
     ffmpeg
     git
     gparted
+    jdk25
     jq
     ntfs3g
     ripgrep
@@ -303,6 +308,7 @@ in
 
   environment.shellAliases = {
     oppai = "sudo nixos-rebuild switch --impure --flake ~/.nixos";
+    astro = "astroterm -u -c --fps=120 --city=\"San Diego\"";
   };
 
   fonts = {
