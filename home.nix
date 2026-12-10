@@ -229,11 +229,24 @@ in
     enable = true;
     defaultApplications = {
       "inode/directory" = [ "dev.noctalia.luciole.desktop" ];
+
       "video/mp4" = [ "umpv.desktop" ];
       "video/x-matroska" = [ "umpv.desktop" ];
       "video/webm" = [ "umpv.desktop" ];
+
       "audio/mpeg" = [ "umpv.desktop" ];
       "audio/flac" = [ "umpv.desktop" ];
+
+      "image/jpeg" = "org.gnome.Loupe.desktop";
+      "image/png" = "org.gnome.Loupe.desktop";
+      "image/gif" = "org.gnome.Loupe.desktop";
+      "image/webp" = "org.gnome.Loupe.desktop";
+      "image/svg+xml" = "org.gnome.Loupe.desktop";
+      "image/bmp" = "org.gnome.Loupe.desktop";
+      "image/tiff" = "org.gnome.Loupe.desktop";
+      "image/avif" = "org.gnome.Loupe.desktop";
+      "image/heic" = "org.gnome.Loupe.desktop";
+      "image/jxl" = "org.gnome.Loupe.desktop";
     };
   };
 
@@ -1108,18 +1121,14 @@ in
         # Titlebars
         {
           match.is_floating = true;
-          title_bar = "on";
+          title_bar = "negotiated";
         }
         {
           match.layout = "stacking";
-          title_bar = "on";
+          title_bar = "negotiated";
         }
         {
           match.is_maximized_to_edges = true;
-          title_bar = "off";
-        }
-        {
-          match.app_id = "^jetbrains-idea$";
           title_bar = "off";
         }
 
