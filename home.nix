@@ -26,6 +26,25 @@ let
     '';
   });
 
+  slsk-rs = pkgs.rustPlatform.buildRustPackage {
+    pname = "slsk-rs";
+    version = "unstable";
+
+    src = pkgs.fetchFromGitHub {
+      owner = "shroom00";
+      repo = "slsk-rs";
+      rev = "master"; 
+      hash = "sha256-sCGlf4DPaMyqz0yzE/Ll7RZ5bmZKcCVyORsgYtqVhgA=";
+    };
+
+    cargoLock = {
+      lockFile = "${slsk-rs.src}/Cargo.lock";
+    };
+
+    nativeBuildInputs = [ pkgs.pkg-config ];
+    buildInputs = [ pkgs.sqlite ];
+  };
+
   mangap = pkgs.buildGoModule rec {
     pname = "mangap";
     version = "0.1.1";
@@ -37,9 +56,7 @@ let
       hash = "sha256-eUOhmA4zNn3WXSW90p420GhrlDZacZ5mTBAwwHoVi20=";
     };
 
-    vendorHash = null; # Uses the repository's existing vendor/ folder
-
-    # Skip tests if they require network access during the Nix sandbox build
+    vendorHash = null;
     doCheck = false;
   };
 
@@ -64,7 +81,10 @@ in
   home.enableNixpkgsReleaseCheck = false;
 
   home.sessionVariables = {
+    MODRINTH_TOKEN = "$(cat ${config.age.secrets.modrinth-token.path})";
+    CURSEFORGE_TOKEN = "$(cat ${config.age.secrets.curseforge-token.path})";
     GIT_ASKPASS = "";
+    QT_QPA_PLATFORMTHEME = "qt6ct";
     XDG_CONFIG_HOME = "${config.home.homeDirectory}/.config";
   };
 
@@ -73,6 +93,7 @@ in
   };
 
   home.packages = with pkgs; [
+    age
     astroterm
     brightnessctl
     cbirds
@@ -87,9 +108,9 @@ in
     htop
     hyfetch
     # jellyfin-mpv-shim
+    jetbrains.idea
     lazygit
     libnotify
-    llama-cpp-vulkan
     lm_sensors
     loupe
     mangap
@@ -108,6 +129,7 @@ in
     pfetch
     pipes
     playerctl
+    prismlauncher
     puddletag
     pulse-visualizer
     python3
@@ -118,9 +140,11 @@ in
     sable
     satty
     slurp
+    slsk-rs
     # steam-tui # Using flake for latest
     steamcmd
     stig
+    qt6Packages.qt6ct libsForQt5.qt5ct
     tremc # Prefer stig
     ueberzugpp
     upscayl
@@ -184,10 +208,16 @@ in
 
   gtk = {
     enable = true; # Required for home.pointerCursor.gtk.enable to take effect
-    iconTheme = {
-      name = "Papirus-Dark"; # or "Papirus" or "Papirus-Light"
-      package = pkgs.papirus-icon-theme;
-    };
+    # iconTheme = {
+    #   name = "Papirus-Dark"; # or "Papirus" or "Papirus-Light"
+    #   package = pkgs.papirus-icon-theme;
+    # };
+  };
+
+  qt = {
+    enable = true;
+    platformTheme.name = "qt6ct";
+    style.name = "kvantum"; # Optional: or "Fusion" / "breeze"
   };
 
   services.cliphist.enable = true;
@@ -204,19 +234,24 @@ in
       "video/webm" = [ "umpv.desktop" ];
       "audio/mpeg" = [ "umpv.desktop" ];
       "audio/flac" = [ "umpv.desktop" ];
-      # Add other media MIME types as needed
     };
   };
 
-  # Nuke the border from Adwaita
-  xdg.configFile."ghostty/custom.css".text = ''
-    window {
-      padding: 0px;
-      margin: 0px;
-      border: none;
-      outline-width: 0px;
-    }
-  '';
+  age = {
+    identityPaths = [ "${config.home.homeDirectory}/.ssh/agenix" ];
+
+    secrets.modrinth-token = {
+      file = ./secrets/modrinth-token.age;
+      # Optional: custom output location (defaults to $XDG_RUNTIME_DIR/agenix/api-key)
+      # path = "${config.home.homeDirectory}/.config/my-app/token";
+    };
+
+    secrets.curseforge-token = {
+      file = ./secrets/curseforge-token.age;
+    };
+  };
+
+
 
   programs.ghostty = {
     enable = true;
@@ -232,7 +267,7 @@ in
       adjust-cell-height = 1;
       background-opacity = backgroundOpacity;
       gtk-titlebar = false;
-      window-decoration = false;
+      window-decoration = "server";
     };
   };
 
@@ -404,21 +439,6 @@ in
     config.theme = "ansi";
   };
 
-  systemd.user.services.llama-server = {
-    Unit = {
-      Description = "llama.cpp server";
-      After = [ "network.target" ];
-    };
-    Service = {
-      ExecStart = "${pkgs.llama-cpp-vulkan}/bin/llama-server --offline --host 127.0.0.1 --port 8080 -ngl 99";
-      Restart = "on-failure";
-      RestartSec = "5s";
-    };
-    Install = {
-      WantedBy = [ "default.target" ];
-    };
-  };
-
   programs.nyaa = {
     enable = true;
     download_client = "Transmission";
@@ -442,12 +462,33 @@ in
   #   };
   # };
 
+
+  systemd.user.services.musicpresence = {
+    Unit = {
+      Description = "Music Presence Discord Rich Presence";
+      After = [ "graphical-session.target" ];
+      PartOf = [ "graphical-session.target" ];
+    };
+
+    Service = {
+      ExecStart = "${pkgs.musicpresence}/bin/musicpresence";
+      Restart = "on-failure";
+      RestartSec = 5;
+    };
+
+    Install = {
+      WantedBy = [ "graphical-session.target" ];
+    };
+  };
+
   services.mpd = {
     enable = true;
     musicDirectory = "/home/yuri/Music";
 
-    network.listenAddress = "any";
-    network.startWhenNeeded = true;
+    network = {
+      listenAddress = "any";
+      startWhenNeeded = false;
+    };
   };
 
   services.mpd-mpris = {
@@ -593,9 +634,9 @@ in
   programs.vesktop = {
     enable = true;
 
-    settings = {
-      arRPC = true;
-    };
+    # settings = {
+    #   arRPC = true;
+    # };
 
     vencord.mutableSettings = true; # Merges Nix settings into a writable JSON file so UI changes stick
 
@@ -683,27 +724,6 @@ in
   xdg.configFile."tremc/settings.cfg".source = ./configs/tremc/settings.cfg;
   xdg.configFile."noctalia/templates/stig.theme".source = ./configs/noctalia/templates/stig.theme;
   xdg.configFile."stig/rc".source = ./configs/stig/rc;
-
-  programs.rtorrent = {
-    enable = false;
-
-    extraConfig = ''
-      # Default download and session directories
-      directory.default.set = ~/Torrents
-      session.path.set = ~/Torrents/.session
-
-      # Listening port range
-      network.listen.port.range.set = 51413-51413
-      network.listen.port.random.set = no
-
-      # Enable DHT and Peer Exchange (disable for private trackers)
-      dht.mode.set = auto
-      protocol.pex.set = yes
-
-      # Watch directory: automatically start .torrent files dropped here
-      schedule = watch_directory, 5, 5, ((load.start, "~/Torrents/*.torrent"))
-    '';
-  };
 
   programs.starship = {
     enable = true;
@@ -842,6 +862,8 @@ in
           style = "grid"; # Options: "carousel", "compact", "grid", "icons"
           mru = true;         # Sort by most recently used
           colorize_icons = true;
+          # current_workspace_only = true;
+          show_all_outputs = false;
         };
       };
 
@@ -936,7 +958,7 @@ in
           show_label = false;
         };
 
-        audio-vis = {
+        audio_visualizer = {
           show_when_idle = true;
         };
 
@@ -1007,6 +1029,9 @@ in
       layout = {
         gap = windowGap;
         mode = "stacking"; # "scrolling", "dwindle", "master", or "stacking"
+        stacking =  {
+          drop_zones = true;
+        };
       };
 
       input = {
@@ -1043,6 +1068,20 @@ in
         shadow = {
           enabled = false;
         };
+        title_bar = {
+          mode = "off";
+          height = 28;
+          title_align = "center";
+          button_position = "left";
+          buttons = [ "maximize" "minimize" "close" ];
+          button_size = 12;
+        };
+      };
+
+      colors.title_bar = {
+        close = "#FF5F56FF";
+        minimize = "#FFBD2EFF";
+        maximize = "#27C93FFF";
       };
 
       window_rule = [
@@ -1066,9 +1105,28 @@ in
           default_fullscreen = true;
         }
 
+        # Titlebars
+        {
+          match.is_floating = true;
+          title_bar = "on";
+        }
+        {
+          match.layout = "stacking";
+          title_bar = "on";
+        }
+        {
+          match.is_maximized_to_edges = true;
+          title_bar = "off";
+        }
+        {
+          match.app_id = "^jetbrains-idea$";
+          title_bar = "off";
+        }
+
         # Blur
         {
           blur = true;
+          blur_popups = true;
           blur_ignore_alpha = blurCutoff;
         }
       ];
@@ -1099,12 +1157,29 @@ in
         # Term
         "Mod+Return" = "spawn ghostty";
 
+        # Clipboard
+        "Mod+V" = "spawn noctalia msg panel-toggle clipboard";
+
+        # Luciole
+        "Mod+N" = "spawn luciole";
+
         # Window Switcher
-        "Alt+Tab" = "spawn noctalia msg window-switcher";
-        "Alt+Shift+Tab" = "spawn noctalia msg window-switcher --prev";
+        "Alt+Tab" = "spawn noctalia msg window-switcher hold current";
+        "Alt+Shift+Tab" = "spawn noctalia msg window-switcher"; # --prev (does reverse order)
 
         # Window Controls
-        "Mod+Q" = "window-close";
+        "Mod+Q" = {
+          action = "window-close";
+          repeat = false;
+        };
+        "Mod+F" = {
+          action = "window-toggle-fullscreen";
+          repeat = false;
+        };
+        "Mod+M" = {
+          action = "window-toggle-maximize";
+          repeat = false;
+        };
 
         # Swap current window mode
         "Mod+grave" = {

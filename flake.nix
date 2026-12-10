@@ -9,15 +9,15 @@
       url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    clip-studio-paint = {
-      url = "github:h-banii/clip-studio-paint-nix";
+
+    # Services
+    scrob.url = "git+https://codeberg.org/bandithedoge/scrob.git";
+    agenix = {
+      url = "github:ryantm/agenix";
       inputs.nixpkgs.follows = "nixpkgs";
-      inputs.nixpkgs-stable.follows = "nixpkgs-stable";
     };
-    discordo-src = {
-      url = "github:ayn2op/discordo";
-      flake = false;
-    };
+
+    # Term
     nyaa = {
       url = "github:Beastwick18/nyaa";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -26,7 +26,29 @@
       url = "github:dmadisetti/steam-tui";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    scrob.url = "git+https://codeberg.org/bandithedoge/scrob.git";
+    nixvim = {
+      url = "github:nix-community/nixvim";
+    };
+    discordo-src = {
+      url = "github:ayn2op/discordo";
+      flake = false;
+    };
+
+    # Software
+    clip-studio-paint = {
+      url = "github:h-banii/clip-studio-paint-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.nixpkgs-stable.follows = "nixpkgs-stable";
+    };
+    millennium.url = "github:SteamClientHomebrew/Millennium?dir=packages/nix";
+    nix-vscode-extensions.url = "github:nix-community/nix-vscode-extensions";
+    artcraft = {
+      url = "github:devitek/artcraft-nixos";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    hytale-launcher.url = "github:JPyke3/hytale-launcher-nix";
+
+    # System
     noctalia = {
       url = "github:noctalia-dev/noctalia";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -44,19 +66,9 @@
       url = "github:noctalia-dev/community-plugins";
       flake = false;
     };
-    nixvim = {
-      url = "github:nix-community/nixvim";
-    };
-    millennium.url = "github:SteamClientHomebrew/Millennium?dir=packages/nix";
-    nix-vscode-extensions.url = "github:nix-community/nix-vscode-extensions";
-    artcraft = {
-      url = "github:devitek/artcraft-nixos";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    hytale-launcher.url = "github:JPyke3/hytale-launcher-nix";
   };
 
-  outputs = inputs @ { self, nixpkgs, home-manager, ... }: {
+  outputs = inputs @ { self, nixpkgs, home-manager, agenix, ... }: {
     nixosConfigurations.oppai = nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";
       specialArgs = { inherit inputs self; };
@@ -70,6 +82,9 @@
             extraSpecialArgs = { inherit inputs; };
             users.yuri = import ./home.nix;
             backupFileExtension = "backup";
+            sharedModules = [
+              agenix.homeManagerModules.default
+            ];
           };
         }
       ];

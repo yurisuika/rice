@@ -65,6 +65,7 @@ in
     experimental-features = [ "nix-command" "flakes" ];
     auto-optimise-store = true;
     trusted-users = [ "@wheel" ];
+    warn-dirty = false;
   };
 
   networking.hostName = "oppai";
@@ -189,6 +190,27 @@ in
     portalPackage = null;
   };
 
+  programs.nix-ld.enable = true;
+  programs.nix-ld.libraries = with pkgs; [
+    # Required for something that I've forgotten what
+    zlib
+    stdenv.cc.cc.lib
+
+    # Required for datagen in IDEA
+    libglvnd
+    mesa
+    glfw3-minecraft
+    wayland
+    libxkbcommon
+    libX11
+    libXext
+    libXcursor
+    libXrandr
+    libXi
+    libXxf86vm
+    udev
+  ];
+
   programs.firefox.enable = true;
   programs.zsh.enable = true;
   programs.fish.enable = true;
@@ -205,6 +227,12 @@ in
     remotePlay.openFirewall = true;
     dedicatedServer.openFirewall = true;
     package = pkgs.millennium-steam;
+    gamescopeSession.enable = true;
+  };
+
+  programs.gamescope = {
+    enable = true;
+    capSysNice = true;
   };
 
   programs.tmux = {
@@ -221,7 +249,7 @@ in
     openFirewall = true;
     user = "yuri";
     group = "users";
-    # dataDir = "/run/media/yuri/Software/Jellyfin/Data";
+    # dataDir = "/run/media/yuri/Data/Jellyfin/Data";
     # cacheDir = "/run/media/yuri/Software/Jellyfin/Data/cache";
   };
 
@@ -249,23 +277,15 @@ in
     };
   };
 
-  services.rtorrent = {
-    enable = false; # Instead is ran as a user service with Home Manager
-    openFirewall = true;
-    port = 51413;
-    dataDir = "/home/yuri/Torrents/.data";
-    downloadDir = "/home/yuri/Torrents";
-  };
-
   services.llama-cpp = {
     enable = true;
     package = pkgs.llama-cpp-vulkan;  
 
     settings = {
-      hf-repo = "rakshazi/Dark-Scarlett-v1.0-26B-A4B-Uncensored:Q4_K_M";
+      hf-repo = "rakshazi/Dark-Scarlett-v1.0-26B-A4B-Uncensored-GGUF:Q4_K_M";
       offline = false;
       host = "127.0.0.1";
-      port = 8080;
+      port = 8081;
       ctx-size = 65536;
       n-gpu-layers = 99;
     };
@@ -273,12 +293,40 @@ in
     openFirewall = false;
   };
 
-  systemd.services.llama-cpp.environment = {
+  environment.variables = {
     HF_HOME = "/run/media/yuri/Data/AI/huggingface";
+    HF_HUB_CACHE = "/run/media/yuri/Data/AI/huggingface/hub";
     LLAMA_CACHE = "/run/media/yuri/Data/AI/huggingface/hub";
+#    XDG_RUNTIME_DIR = "/run/llama-cpp";
+#    XDG_CACHE_HOME = "/var/cache/llama-cpp";
+#    MESA_SHADER_CACHE_DIR = "/var/cache/llama-cpp";
   };
 
-  nixpkgs.config = {
+  systemd.services.llama-cpp = {
+    serviceConfig = {
+      CacheDirectory = "llama-cpp";
+      BindReadOnlyPaths = [
+        "/run/media/yuri/Data/AI/huggingface"
+      ];
+    };
+  };
+
+  systemd.user.services.llama-server = {
+    description = "llama-server background service";
+    wantedBy = [ "default.target" ];
+    after = [ "network.target" ];
+    serviceConfig = {
+      ExecStart = "${pkgs.llama-cpp-vulkan}/bin/llama-server --host 127.0.0.1 --port 9931 -c 65536";
+      Restart = "on-failure";
+    };
+  };
+
+  services.sillytavern = {
+    enable = true;
+    port = 8045;
+  };
+
+  nixpkgs.config = { # Required for Intellij IDEA
     allowUnfree = true;
     packageOverrides = pkgs: {
       unstable = import <nixos-unstable> {
@@ -294,7 +342,6 @@ in
     ffmpeg
     git
     gparted
-    jdk25
     jq
     ntfs3g
     ripgrep

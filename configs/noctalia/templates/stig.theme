@@ -79,12 +79,12 @@ torrentlist.scrollbar                              light gray           on defau
 $id_fg = white
 torrentlist.id.header                              $id_fg,underline on $tlist_bg.uf
 torrentlist.id.unfocused                           $id_fg           on $tlist_bg.uf
-torrentlist.id.focused                             $id_fg,standout on $tlist_bg.f
+torrentlist.id.focused                             $id_fg           on $tlist_bg.f
 
 $id_fg = white
 torrentlist.infohash.header                        $id_fg,underline on $tlist_bg.uf
 torrentlist.infohash.unfocused                     $id_fg           on $tlist_bg.uf
-torrentlist.infohash.focused                       $id_fg,standout on $tlist_bg.f
+torrentlist.infohash.focused                       $id_fg            on $tlist_bg.f
 
 $downloaded_fg = dark cyan
 $downloaded_hl = light cyan
@@ -113,7 +113,7 @@ torrentlist.available.highlighted.focused          $available_hl,standout on $tl
 $marked_fg = white
 torrentlist.marked.header                          $marked_fg,underline on $tlist_bg.uf
 torrentlist.marked.unfocused                       $marked_fg           on $tlist_bg.uf
-torrentlist.marked.focused                         $marked_fg,standout on $tlist_bg.f
+torrentlist.marked.focused                         $marked_fg           on $tlist_bg.f
 
 $path_fg = light gray
 torrentlist.path.header                            $path_fg,underline on $tlist_bg.uf
