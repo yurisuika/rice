@@ -100,7 +100,6 @@ in
   };
   security.pam.services.greetd.enableGnomeKeyring = true;
 
-  services.xserver.enable = true;
   services.libinput.enable = true;
   services.gnome.gnome-keyring.enable = true;
   services.blueman.enable = true;
@@ -126,9 +125,15 @@ in
     # startWhenNeeded = true;
   };
 
-  services.xserver.xkb = {
-    layout = "us";
-    variant = "";
+  services.xserver = {
+    enable = true;
+    wacom = {
+      enable = true;
+    };
+    xkb = {
+      layout = "us";
+      variant = "";
+    };
   };
 
   services.udisks2.enable = true;
@@ -379,6 +384,7 @@ in
 
   xdg.portal = {
     enable = true;
+    xdgOpenUsePortal = true;
     extraPortals = [
       inputs.luciole.packages.${pkgs.stdenv.hostPlatform.system}.default
       pkgs.xdg-desktop-portal-umbriel

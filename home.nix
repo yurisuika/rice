@@ -9,7 +9,7 @@ let
   extensions = inputs.nix-vscode-extensions.extensions.${pkgs.stdenv.hostPlatform.system};
 
   discordo-latest = pkgs.discordo.overrideAttrs (oldAttrs: {
-    version = "0-unstable-${inputs.discordo-src.lastModifiedDate or "git"}";
+    version = "unstable-${inputs.discordo-src.lastModifiedDate or "git"}";
     src = inputs.discordo-src;
     vendorHash = "sha256-7M1jZvuhT58TwcXe78TOuwWh6yRIfmcGgP+2P8ssv2A=";
 
@@ -26,39 +26,42 @@ let
     '';
   });
 
-  slsk-rs = pkgs.rustPlatform.buildRustPackage {
-    pname = "slsk-rs";
-    version = "unstable";
+  crabseek = pkgs.rustPlatform.buildRustPackage rec {
+    pname = "crabseek";
+    version = "unstable-${inputs.crabseek.lastModifiedDate or "git"}";
 
     src = pkgs.fetchFromGitHub {
-      owner = "shroom00";
-      repo = "slsk-rs";
-      rev = "master"; 
-      hash = "sha256-sCGlf4DPaMyqz0yzE/Ll7RZ5bmZKcCVyORsgYtqVhgA=";
+      owner = "aronkv";
+      repo = "crabseek";
+      rev = "main";
+      hash = "sha256-ARWj/DGswVS6gXGWvXhZUaH6qyDXUa8y0MS5q+KBEzQ=";
     };
 
-    cargoLock = {
-      lockFile = "${slsk-rs.src}/Cargo.lock";
-    };
-
-    nativeBuildInputs = [ pkgs.pkg-config ];
-    buildInputs = [ pkgs.sqlite ];
-  };
-
-  mangap = pkgs.buildGoModule rec {
-    pname = "mangap";
-    version = "0.1.1";
-
-    src = pkgs.fetchFromGitHub {
-      owner = "hongnoul";
-      repo = "mangap";
-      rev = "v${version}";
-      hash = "sha256-eUOhmA4zNn3WXSW90p420GhrlDZacZ5mTBAwwHoVi20=";
-    };
-
-    vendorHash = null;
+    cargoHash = "sha256-b0ZD0QopQLF1hQ5pWkecwkX3aA5r1i8oI+dIuh5xOFI=";
     doCheck = false;
+
+    meta = with pkgs.lib; {
+      description = "Fast, keyboard-driven Soulseek client for the terminal, written in Rust";
+      homepage = "https://github.com";
+      license = licenses.mit;
+      mainProgram = "crabseek";
+    };
   };
+
+  # mangap = pkgs.buildGoModule rec {
+  #   pname = "mangap";
+  #   version = "0.1.1";
+
+  #   src = pkgs.fetchFromGitHub {
+  #     owner = "hongnoul";
+  #     repo = "mangap";
+  #     rev = "v${version}";
+  #     hash = "sha256-eUOhmA4zNn3WXSW90p420GhrlDZacZ5mTBAwwHoVi20=";
+  #   };
+
+  #   vendorHash = null;
+  #   doCheck = false;
+  # };
 
 in
 {
@@ -93,16 +96,21 @@ in
   };
 
   home.packages = with pkgs; [
+    adw-gtk3
     age
+    aseprite
     astroterm
     brightnessctl
     cbirds
     cmatrix
+    crabseek
     # discordo # See below
     discordo-latest
     dust
     evince
     fastfetch
+    github-desktop
+    gnomeExtensions.user-themes
     gradle
     grim
     htop
@@ -113,13 +121,14 @@ in
     libnotify
     lm_sensors
     loupe
-    mangap
+    # mangap # Really don't need it
     # miniaudio
     mpc
     musicpresence
     # musikcube # It's... meh
     ncdu
     neo
+    nwg-look
     nicotine-plus
     nil
     nixpkgs-fmt
@@ -140,11 +149,12 @@ in
     sable
     satty
     slurp
-    slsk-rs
     # steam-tui # Using flake for latest
     steamcmd
     stig
     qt6Packages.qt6ct libsForQt5.qt5ct
+    # themechanger
+    # themix-gui
     tremc # Prefer stig
     ueberzugpp
     upscayl
@@ -157,7 +167,7 @@ in
     wooting-udev-rules
     zip unzip p7zip # All the zips
 
-    inputs.clip-studio-paint.packages.${pkgs.stdenv.hostPlatform.system}.clip-studio-paint-latest
+    inputs.clip-studio-paint.packages.${pkgs.stdenv.hostPlatform.system}.clip-studio-paint-v4
     inputs.hytale-launcher.packages.${pkgs.system}.default
     inputs.steam-tui.packages.${pkgs.stdenv.hostPlatform.system}.default
 
@@ -212,12 +222,189 @@ in
     #   name = "Papirus-Dark"; # or "Papirus" or "Papirus-Light"
     #   package = pkgs.papirus-icon-theme;
     # };
+    # theme = {
+    #   name = "WhiteSur-Dark";
+    #   package = pkgs.whitesur-gtk-theme;
+    # };
+    iconTheme = {
+      name = "WhiteSur-dark";
+      package = pkgs.whitesur-icon-theme;
+    };
+    # gtk4.extraConfig = {
+    #   gtk-application-prefer-dark-theme = 1;
+    # };
+
+
+    # gtk3.extraConfig = {
+    #   gtk-decoration-layout = "close,minimize,maximize:";
+    # };
+
+    # gtk4.extraConfig = {
+    #   gtk-decoration-layout = "close,minimize,maximize:";
+    # };
+  };
+
+  xdg.configFile."gtk-3.0/noctalia-extensions/macos-buttons.css".text = ''
+    headerbar,
+    .titlebar {
+      min-height: 28px;
+      padding-top: 0;
+      padding-bottom: 0;
+      border-spacing: 8px;
+    }
+
+    headerbar button,
+    headerbar entry,
+    .titlebar button,
+    .titlebar entry {
+      min-height: 20px;
+      margin-top: 2px;
+      margin-bottom: 2px;
+    }
+
+    headerbar button.titlebutton,
+    .titlebar button.titlebutton {
+      min-width: 14px;
+      min-height: 14px;
+      padding: 0;
+      margin: 10px 0px;
+      border-radius: 9999px;
+      color: transparent;
+    }
+
+    headerbar button.titlebutton image,
+    .titlebar button.titlebutton image {
+      opacity: 0;
+    }
+
+    headerbar button.titlebutton:hover image,
+    .titlebar button.titlebutton:hover image {
+      opacity: 1;
+      color: rgba(0, 0, 0, 0.65);
+    }
+
+    headerbar button.titlebutton.close,
+    .titlebar button.titlebutton.close {
+      background-color: #ff5f56;
+    }
+
+    headerbar button.titlebutton.minimize,
+    .titlebar button.titlebutton.minimize {
+      background-color: #ffbd2e;
+    }
+
+    headerbar button.titlebutton.maximize,
+    .titlebar button.titlebutton.maximize {
+      background-color: #27c93f;
+    }
+
+    headerbar button.titlebutton:backdrop,
+    .titlebar button.titlebutton:backdrop {
+      background-color: #555555;
+    }
+  '';
+
+  xdg.configFile."gtk-4.0/noctalia-extensions/macos-buttons.css".text = ''
+    headerbar {
+      min-height: 28px;
+      padding-top: 0;
+      padding-bottom: 0;
+      border-spacing: 0px;
+    }
+
+    headerbar > windowhandle > box {
+      min-height: 28px;
+      padding-top: 0;
+      padding-bottom: 0;
+    }
+
+    headerbar button,
+    headerbar entry {
+      min-height: 20px;
+      margin-top: 2px;
+      margin-bottom: 2px;
+    }
+
+    windowcontrols {
+      border-spacing: 8px;
+    }
+
+    windowcontrols > button {
+      min-width: 14px;
+      min-height: 14px;
+      padding: 0;
+      margin: 10px 0px;
+      border-radius: 9999px;
+      background-image: none;
+    }
+
+    windowcontrols > button > image {
+      opacity: 0;
+      padding: 0;
+    }
+
+    windowcontrols > button:hover > image {
+      opacity: 1;
+      color: rgba(0, 0, 0, 0.65);
+    }
+
+    windowcontrols > button.close {
+      background-color: #ff5f56;
+    }
+
+    windowcontrols > button.minimize {
+      background-color: #ffbd2e;
+    }
+
+    windowcontrols > button.maximize {
+      background-color: #27c93f;
+    }
+
+    windowcontrols > button:backdrop {
+      background-color: #555555;
+    }
+  '';
+
+  # xdg.configFile."gtk-3.0/gtk.css".text = ''
+  #   @import url("noctalia.css");
+  #   @import url("noctalia-extensions/macos-buttons.css");
+  # '';
+
+  # xdg.configFile."gtk-4.0/gtk.css".text = ''
+  #   @import url('libadwaita.css');
+  #   @import url('libadwaita-tweaks.css');
+
+  #   @import url("noctalia.css");
+  #   @import url("noctalia-extensions/macos-buttons.css");
+  # '';
+
+  # home.file.".config/gtk-4.0/assets".source = "${pkgs.whitesur-gtk-theme}/share/themes/WhiteSur-Dark/gtk-4.0/assets";
+  # home.file.".config/gtk-4.0/gtk.css".source = "${pkgs.whitesur-gtk-theme}/share/themes/WhiteSur-Dark/gtk-4.0/gtk.css";
+  # home.file.".config/gtk-4.0/gtk-dark.css".source = "${pkgs.whitesur-gtk-theme}/share/themes/WhiteSur-Dark/gtk-4.0/gtk-dark.css";
+
+  dconf.settings = {
+    "org/gnome/desktop/wm/preferences" = {
+      button-layout = "close,maximize,minimize:";
+    };
+  #   "org/gnome/desktop/interface" = {
+  #     color-scheme = "prefer-dark";
+  #     gtk-theme = "WhiteSur-Dark";
+  #   };
+  #   "org/gnome/shell" = {
+  #     disable-user-extensions = false;
+  #     enabled-extensions = [
+  #       "user-theme@gnome-shell-extensions.gcampax.github.com"
+  #     ];
+  #   };
+  #   "org/gnome/shell/extensions/user-theme" = {
+  #     name = "WhiteSur-Dark";
+  #   };
   };
 
   qt = {
     enable = true;
     platformTheme.name = "qt6ct";
-    style.name = "kvantum"; # Optional: or "Fusion" / "breeze"
+    style.name = "breeze";
   };
 
   services.cliphist.enable = true;
@@ -253,18 +440,10 @@ in
   age = {
     identityPaths = [ "${config.home.homeDirectory}/.ssh/agenix" ];
 
-    secrets.modrinth-token = {
-      file = ./secrets/modrinth-token.age;
-      # Optional: custom output location (defaults to $XDG_RUNTIME_DIR/agenix/api-key)
-      # path = "${config.home.homeDirectory}/.config/my-app/token";
-    };
+    secrets.modrinth-token.file = ./secrets/modrinth-token.age;
 
-    secrets.curseforge-token = {
-      file = ./secrets/curseforge-token.age;
-    };
+    secrets.curseforge-token.file = ./secrets/curseforge-token.age;
   };
-
-
 
   programs.ghostty = {
     enable = true;
@@ -743,7 +922,7 @@ in
     enableFishIntegration = true;
     settings = {
       add_newline = false;
-      format = "$all$character"; # Sngle-line prompt
+      format = "$all$character";
     };
   };
 
@@ -762,7 +941,7 @@ in
   programs.noctalia = {
     enable = true;
 
-    settings = { # This may also be a string or path to a .toml file.
+    settings = {
       plugins = {
         enabled = [
           # "0rz0rz0rz/umbriel-settings"
@@ -1025,6 +1204,7 @@ in
     settings = {
       general = {
         autostart = [ "noctalia" ];
+        show_cheatsheet = false;
       };
 
       include.optional.files = [
@@ -1083,18 +1263,18 @@ in
         };
         title_bar = {
           mode = "off";
-          height = 28;
+          # height = 28;
           title_align = "center";
           button_position = "left";
-          buttons = [ "maximize" "minimize" "close" ];
-          button_size = 12;
+          buttons = [ "minimize" "maximize" "close" ];
+          # button_size = 14;
         };
       };
 
       colors.title_bar = {
-        close = "#FF5F56FF";
-        minimize = "#FFBD2EFF";
-        maximize = "#27C93FFF";
+        # close = "#FF5F56FF";
+        # minimize = "#FFBD2EFF";
+        # maximize = "#27C93FFF";
       };
 
       window_rule = [
@@ -1138,6 +1318,14 @@ in
           blur_popups = true;
           blur_ignore_alpha = blurCutoff;
         }
+
+        # Custom Layout, 1896 1028 are centerpoints with bar etc
+        # {
+        #   match.app_id = "^firefox$";
+        #   default_floating = true;
+        #   default_floating_size = { width = 0.333; height = 0.333; };
+        #   default_position = { anchor = "top_left"; x = 604; y = 668; };
+        # }
       ];
 
       layer_rule = [
