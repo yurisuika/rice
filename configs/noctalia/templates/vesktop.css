@@ -1,0 +1,83 @@
+/**
+ * @name Noctalia Dynamic Theme
+ * @description Auto-generated Matugen / Noctalia theme for Discord's Visual Refresh
+ * @author yurisuika
+ * @version 2.0.0
+ */
+
+.theme-dark,
+.visual-refresh.theme-dark {
+  /* Base Backgrounds (Sidebar, Member List, Server Rail) */
+  --background-base-lowest: {{ colors.surface_container_lowest.default.hex }};
+  --background-base-lower: {{ colors.surface_container_low.default.hex }};
+  --background-base-low: {{ colors.surface_container.default.hex }};
+  --background-secondary-alt: {{ colors.surface_container_lowest.default.hex }};
+  --app-frame-background: {{ colors.surface_container_lowest.default.hex }};
+  --panel-bg: {{ colors.surface_container_low.default.hex }};
+
+  /* Chat & Elevated Surfaces (Modals, Cards, Popouts) */
+  --chat-background: {{ colors.surface.default.hex }};
+  --chat-background-default: {{ colors.surface.default.hex }};
+  --home-background: {{ colors.surface.default.hex }};
+  --background-surface-high: {{ colors.surface_container_high.default.hex }};
+  --background-surface-higher: {{ colors.surface_container_highest.default.hex }};
+  --background-surface-highest: {{ colors.surface_container_highest.default.hex }};
+  --modal-background: {{ colors.surface_container_high.default.hex }};
+  --modal-footer-background: {{ colors.surface_container.default.hex }};
+  --card-background-default: {{ colors.surface_container.default.hex }};
+  --embed-background: {{ colors.surface_container_low.default.hex }};
+  --embed-background-alternate: {{ colors.surface_container.default.hex }};
+
+  /* Chat Input & Channels */
+  --channel-background-default: {{ colors.surface_container_low.default.hex }};
+  --channeltextarea-background: {{ colors.surface_container_high.default.hex }};
+  --channel-icon: {{ colors.on_surface_variant.default.hex }};
+  --channels-default: {{ colors.on_surface_variant.default.hex }};
+
+  /* Primary Accent & Brand Controls */
+  --background-brand: {{ colors.primary.default.hex }};
+  --control-primary-background-default: {{ colors.primary.default.hex }};
+  --control-primary-background-hover: {{ colors.primary_fixed_dim.default.hex }};
+  --control-primary-background-active: {{ colors.primary_container.default.hex }};
+  --control-primary-text-default: {{ colors.on_primary.default.hex }};
+  --control-primary-text-hover: {{ colors.on_primary.default.hex }};
+  --control-primary-icon-default: {{ colors.on_primary.default.hex }};
+
+  /* Interactive States & Selections */
+  --interactive-accent-background-hover: {{ colors.primary.default.hex }};
+  --interactive-accent-background-selected: {{ colors.primary.default.hex }};
+  --interactive-accent-background-active: {{ colors.primary_container.default.hex }};
+  --interactive-text-default: {{ colors.on_surface_variant.default.hex }};
+  --interactive-text-hover: {{ colors.on_surface.default.hex }};
+  --interactive-text-active: {{ colors.on_surface.default.hex }};
+  --interactive-icon-default: {{ colors.on_surface_variant.default.hex }};
+  --interactive-icon-hover: {{ colors.on_surface.default.hex }};
+  --interactive-icon-active: {{ colors.on_surface.default.hex }};
+
+  /* Typography & Links */
+  --text-strong: {{ colors.on_surface.default.hex }};
+  --text-default: {{ colors.on_surface.default.hex }};
+  --text-subtle: {{ colors.on_surface_variant.default.hex }};
+  --text-muted: {{ colors.outline.default.hex }};
+  --chat-text-muted: {{ colors.on_surface_variant.default.hex }};
+  --text-brand: {{ colors.primary.default.hex }};
+  --text-link: {{ colors.tertiary.default.hex }};
+  --icon-default: {{ colors.on_surface.default.hex }};
+  --icon-strong: {{ colors.on_surface.default.hex }};
+  --icon-subtle: {{ colors.on_surface_variant.default.hex }};
+  --icon-muted: {{ colors.outline.default.hex }};
+  --icon-brand: {{ colors.primary.default.hex }};
+
+  /* Mentions & Badges */
+  --mention-foreground: {{ colors.on_primary_container.default.hex }};
+  --mention-background: {{ colors.primary_container.default.hex }};
+  --badge-primary-background: {{ colors.primary.default.hex }};
+  --badge-primary-text: {{ colors.on_primary.default.hex }};
+
+  /* Borders & Scrollbars */
+  --border-subtle: {{ colors.outline_variant.default.hex }}40;
+  --border-normal: {{ colors.outline_variant.default.hex }}80;
+  --border-strong: {{ colors.outline.default.hex }};
+  --scrollbar-auto-thumb: {{ colors.outline.default.hex }};
+  --scrollbar-thin-thumb: {{ colors.outline.default.hex }};
+}

@@ -5,6 +5,7 @@ let
   backgroundOpacity = 0.8;
   blurCutoff = 0.1;
   cornerRadius = 8;
+  sharedPadding = 8;
   windowGap = 24;
 
   extensions = inputs.nix-vscode-extensions.extensions.${pkgs.stdenv.hostPlatform.system};
@@ -488,8 +489,8 @@ in
       font-size = 12;
       gtk-custom-css = "~/.config/ghostty/custom.css";
       window-padding-balance = "equal";
-      window-padding-x = 8;
-      window-padding-y = 8;
+      window-padding-x = sharedPadding;
+      window-padding-y = sharedPadding;
       adjust-cell-height = 1;
       background-opacity = backgroundOpacity;
       gtk-titlebar = false;
@@ -1035,6 +1036,7 @@ in
   xdg.configFile."noctalia/templates/modernz.conf".source = ./configs/noctalia/templates/modernz.conf;
   xdg.configFile."noctalia/templates/oneechan.json".source = ./configs/noctalia/templates/oneechan.json;
   xdg.configFile."noctalia/templates/sable-dark.css".source = ./configs/noctalia/templates/sable-dark.css;
+  xdg.configFile."noctalia/templates/vesktop.css".source = ./configs/noctalia/templates/vesktop.css;
 
   # xdg.configFile."noctalia/templates.toml".source = ./configs/noctalia/templates.toml;
 
@@ -1128,6 +1130,10 @@ in
               input_path = "${config.xdg.configHome}/noctalia/templates/sable-dark.css";
               output_path = "${config.xdg.cacheHome}/noctalia/sable/noctalia-dark.sable.css";
             };
+            vesktop = {
+              input_path = "${config.xdg.configHome}/noctalia/templates/vesktop.css";
+              output_path = "${config.xdg.configHome}/vesktop/themes/noctalia-current.theme.css";
+            };
           };
         };
       };
@@ -1180,6 +1186,9 @@ in
           # current_workspace_only = true;
           show_all_outputs = false;
         };
+        screenshot = {
+          directory = "/home/yuri/Pictures/Screenshots/Linux";
+        };
       };
 
       bar.default = {
@@ -1188,6 +1197,12 @@ in
         shadow = false;
         contact_shadow = false;
         thickness = 36;
+        capsule_border_width = 0.0;
+        capsule_opacity = backgroundOpacity;
+        capsule_padding = sharedPadding;
+        capsule_radius = cornerRadius;
+        capsule_thickness = 1.0;
+        padding = sharedPadding;
         radius = cornerRadius;
         margin_ends = windowGap;
         margin_edge = windowGap;
@@ -1206,8 +1221,8 @@ in
           "tray"
           "screenshot"
           # "crian/screenshot-menu:button"
-          # "h-jangra/region-recorder:widget"
-          "recorder"
+          "h-jangra/region-recorder:widget"
+          # "recorder"
           "clipboard"
           "oldirtty/color_picker:widget"
           "yuuto/calculator:bar"
@@ -1613,6 +1628,12 @@ in
         "Mod+Alt+Right" = "window-move-by 1 0";
         "Mod+Alt+Up"    = "window-move-by 0 -1";
         "Mod+Alt+Down"  = "window-move-by 0 1";
+
+        # Move focused window over 10 pixelx
+        "Mod+Shift+Alt+Left"  = "window-move-by -10 0";
+        "Mod+Shift+Alt+Right" = "window-move-by 10 0";
+        "Mod+Shift+Alt+Up"    = "window-move-by 0 -10";
+        "Mod+Shift+Alt+Down"  = "window-move-by 0 10";
 
         # # Resize from the bottom edge (grows/shrinks downward)
         # "Mod+Ctrl+Down" = "window-modify-height-down 1";
