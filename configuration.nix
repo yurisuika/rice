@@ -1,8 +1,25 @@
 { config, lib, inputs, pkgs, ... }:
 
 let
+  systemFont = "GeistMono NF";
+
   gdmMonitors = pkgs.writeText "gdm-monitors.xml"
     (builtins.readFile /home/yuri/.config/monitors.xml);
+
+  cmvnd-fonts = pkgs.runCommand "cmvnd-fonts" {
+    src = pkgs.fetchFromGitHub {
+      owner = "cmvnd";
+      repo = "fonts";
+      rev = "master";
+      sha256 = "sha256-bfMRd30rpjhu5UGFoWwKjx1clWSAjoYpBZOSdSMEldU="; 
+    };
+  } ''
+    mkdir -p $out/share/fonts/misc
+    cp $src/*.otb $out/share/fonts/misc/
+    cp $src/*.bdf $out/share/fonts/misc/
+    cp $src/spectrum-fonts/*.otb $out/share/fonts/misc/ 2>/dev/null || true
+    cp $src/spectrum-fonts/*.bdf $out/share/fonts/misc/ 2>/dev/null || true
+  '';
 
 in
 {
@@ -19,13 +36,11 @@ in
       theme = "lone";
       themePackages = with pkgs; [ (adi1090x-plymouth-themes.override { selected_themes = [ "lone" ]; }) ];
     };
-
     loader = {
       timeout = 0;
       systemd-boot.enable = true;
       efi.canTouchEfiVariables = true;
     };
-
     consoleLogLevel = 0;
     kernelPackages = pkgs.linuxPackages_testing;
     kernelParams = [
@@ -38,9 +53,7 @@ in
       "udev.log_priority=3"
       "rd.systemd.show_status=auto"
     ];
-
     supportedFilesystems = [ "ntfs" ];
-
     initrd.kernelModules = [ "amdgpu" ];
   };
 
@@ -48,17 +61,27 @@ in
     "L+ /var/lib/gdm/seat0/config/monitors.xml - - - - ${gdmMonitors}"
   ];
 
-  hardware.enableRedistributableFirmware = true;
-  hardware.graphics.enable = true;
-  hardware.graphics.enable32Bit = true;
-  hardware.bluetooth = {
-    enable = true;
-    powerOnBoot = true;
+  hardware = {
+    enableRedistributableFirmware = true;
+    graphics = {
+      enable = true;
+      enable32Bit = true;
+    };
+    amdgpu.opencl.enable = true;
+    opentabletdriver = {
+      enable = true;
+      daemon.enable = true;
+    };
+    bluetooth = {
+      enable = true;
+      powerOnBoot = true;
+    };
+    i2c.enable = true;
   };
-  hardware.i2c.enable = true;
 
-  home-manager.useUserPackages = true;
-  home-manager.users.yuri = {
+  home-manager = {
+    useUserPackages = true;
+    users.yuri = {};
   };
 
   nix.settings = {
@@ -68,23 +91,27 @@ in
     warn-dirty = false;
   };
 
-  networking.hostName = "oppai";
-  networking.wireless.enable = true;
-  networking.networkmanager.enable = true;
+  networking = {
+    hostName = "oppai";
+    wireless.enable = true;
+    networkmanager.enable = true;
+  };
 
   time.timeZone = "America/Los_Angeles";
 
-  i18n.defaultLocale = "en_US.UTF-8";
-  i18n.extraLocaleSettings = {
-    LC_ADDRESS = "en_US.UTF-8";
-    LC_IDENTIFICATION = "en_US.UTF-8";
-    LC_MEASUREMENT = "en_US.UTF-8";
-    LC_MONETARY = "en_US.UTF-8";
-    LC_NAME = "en_US.UTF-8";
-    LC_NUMERIC = "en_US.UTF-8";
-    LC_PAPER = "en_US.UTF-8";
-    LC_TELEPHONE = "en_US.UTF-8";
-    LC_TIME = "en_US.UTF-8";
+  i18n = {
+    defaultLocale = "en_US.UTF-8";
+    extraLocaleSettings = {
+      LC_ADDRESS = "en_US.UTF-8";
+      LC_IDENTIFICATION = "en_US.UTF-8";
+      LC_MEASUREMENT = "en_US.UTF-8";
+      LC_MONETARY = "en_US.UTF-8";
+      LC_NAME = "en_US.UTF-8";
+      LC_NUMERIC = "en_US.UTF-8";
+      LC_PAPER = "en_US.UTF-8";
+      LC_TELEPHONE = "en_US.UTF-8";
+      LC_TIME = "en_US.UTF-8";
+    };
   };
 
   users.users."yuri" = {
@@ -94,11 +121,13 @@ in
     extraGroups = [ "networkmanager" "wheel" "mpd" "video" "render" "transmission" ];
   };
 
-  security.sudo = {
-    enable = true;
-    wheelNeedsPassword = false;
+  security = {
+    sudo = {
+      enable = true;
+      wheelNeedsPassword = false;
+    };
+    pam.services.greetd.enableGnomeKeyring = true;
   };
-  security.pam.services.greetd.enableGnomeKeyring = true;
 
   services.libinput.enable = true;
   services.gnome.gnome-keyring.enable = true;
@@ -166,12 +195,12 @@ in
       appearance = {
         scheme = "Synced";
         theme_mode = "dark";
-        font_family = "monospace";
+        font_family = systemFont;
         corner_radius_scale = 1.0;
         hide_logo = true;
 
         wallpaper = {
-          path = "/home/yuri/Pictures/Waifus/Aiura/__uehara_ayuko_iwasawa_saki_and_amaya_kanaka_aiura_drawn_by_yuuki_tatsuya__3573d053d2788ee5eb64ff493b5c667f.png"; # Must be readable by the greetd user
+          path = "/home/yuri/Pictures/Waifus/_mascot/wall/debu.png";
           fill_mode = "crop"; # center, crop, fit, stretch, repeat, or span
           blur = 0.5;
           tint = 0.2;
@@ -184,6 +213,8 @@ in
     };
   };
 
+  services.desktopManager.gnome.enable = true;
+
   programs.noctalia = {
     enable = true;
     recommendedServices.enable = true;
@@ -195,26 +226,28 @@ in
     portalPackage = null;
   };
 
-  programs.nix-ld.enable = true;
-  programs.nix-ld.libraries = with pkgs; [
-    # Required for something that I've forgotten what
-    zlib
-    stdenv.cc.cc.lib
+  programs.nix-ld = {
+    enable = true;
+    libraries = with pkgs; [
+      # Required for something that I've forgotten what
+      zlib
+      stdenv.cc.cc.lib
 
-    # Required for datagen in IDEA
-    libglvnd
-    mesa
-    glfw3-minecraft
-    wayland
-    libxkbcommon
-    libX11
-    libXext
-    libXcursor
-    libXrandr
-    libXi
-    libXxf86vm
-    udev
-  ];
+      # Required for datagen in IDEA
+      libglvnd
+      mesa
+      glfw3-minecraft
+      wayland
+      libxkbcommon
+      libX11
+      libXext
+      libXcursor
+      libXrandr
+      libXi
+      libXxf86vm
+      udev
+    ];
+  };
 
   programs.firefox.enable = true;
   programs.zsh.enable = true;
@@ -232,7 +265,7 @@ in
     remotePlay.openFirewall = true;
     dedicatedServer.openFirewall = true;
     package = pkgs.millennium-steam;
-    gamescopeSession.enable = true;
+    # gamescopeSession.enable = true;
   };
 
   programs.gamescope = {
@@ -247,6 +280,11 @@ in
       set -g mouse on
       set -g base-index 1
     '';
+  };
+
+  programs.gpu-screen-recorder = {
+    enable = true;
+    ui.enable = true;
   };
 
   services.jellyfin = {
@@ -272,6 +310,7 @@ in
     openRPCPort = true;
     user = "yuri";
     group = "users";
+    home = "/home/yuri";
     settings = {
       download-dir = "/home/yuri/Torrents";
       incomplete-dir-enabled = true;
@@ -329,6 +368,21 @@ in
   services.sillytavern = {
     enable = true;
     port = 8045;
+    # configFile = "/etc/sillytavern/config.yaml";
+  };
+
+  systemd.user.services.sillytavern = {
+    description = "SillyTavern User Service";
+    after = [ "network.target" ];
+    wantedBy = [ "default.target" ];
+    path = [ pkgs.gitMinimal ];
+
+    serviceConfig = {
+      Type = "simple";
+      ExecStart = "${pkgs.lib.getExe pkgs.sillytavern}";
+      Restart = "on-failure";
+      RestartSec = 5;
+    };
   };
 
   nixpkgs.config = { # Required for Intellij IDEA
@@ -359,7 +413,9 @@ in
   environment.sessionVariables.NIXOS_OZONE_WL = "1"; # Force Wayland instead of XWayland
 
   environment.shellAliases = {
+    hai = "fastfetch";
     oppai = "sudo nixos-rebuild switch --impure --flake ~/.nixos";
+    sugoi = "oppai --upgrade";
     astro = "astroterm -u -c --fps=120 --city=\"San Diego\"";
   };
 
@@ -367,18 +423,37 @@ in
     packages = with pkgs; [
       nerd-fonts.fira-code
       nerd-fonts.jetbrains-mono
+      nerd-fonts.geist-mono
+      nerd-fonts.recursive-mono
       noto-fonts
+      noto-fonts-monochrome-emoji
       noto-fonts-color-emoji
+      cmvnd-fonts
     ];
 
     fontconfig = {
       enable = true;
+      allowBitmaps = true; 
       defaultFonts = {
-        monospace = [ "JetBrainsMono NF" ];
-        sansSerif = [ "JetBrainsMono NF" ];
-        serif = [ "JetBrainsMono NF" ];
-        emoji = [ "Noto Color Emoji" ];
+        monospace = [ systemFont "GeiestMono NF" ];
+        sansSerif = [ systemFont "GeistMono NF" ];
+        serif = [ systemFont "GeistMono NF" ];
+        emoji = [ "Noto Emoji" ];
       };
+      localConf = ''
+        <?xml version="1.0"?>
+        <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+        <fontconfig>
+          <match target="font">
+            <test name="outline" compare="eq">
+              <bool>false</bool>
+            </test>
+            <edit name="pixelsizefixupfactor" mode="assign">
+              <double>1.0</double>
+            </edit>
+          </match>
+        </fontconfig>
+      '';
     };
   };
 

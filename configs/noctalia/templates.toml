@@ -1,3 +1,0 @@
-[theme.templates.user.modernz]
-input_path = "$XDG_CONFIG_HOME/noctalia/templates/modernz.conf"
-output_path = "$XDG_CONFIG_HOME/mpv/script-opts/modernz.conf"

@@ -1,8 +1,9 @@
 { lib, config, inputs, pkgs, ... }:
 
 let
+  systemFont = "GeistMono NF";
   backgroundOpacity = 0.8;
-  blurCutoff = 0.2;
+  blurCutoff = 0.1;
   cornerRadius = 8;
   windowGap = 24;
 
@@ -88,6 +89,7 @@ in
     CURSEFORGE_TOKEN = "$(cat ${config.age.secrets.curseforge-token.path})";
     GIT_ASKPASS = "";
     QT_QPA_PLATFORMTHEME = "qt6ct";
+    QT_SCALE_FACTOR_ROUNDING_POLICY = "RoundPreferFloor";
     XDG_CONFIG_HOME = "${config.home.homeDirectory}/.config";
   };
 
@@ -108,15 +110,16 @@ in
     discordo-latest
     dust
     evince
-    fastfetch
     github-desktop
     gnomeExtensions.user-themes
     gradle
     grim
     htop
     hyfetch
+    imagemagick
     # jellyfin-mpv-shim
     jetbrains.idea
+    krita
     lazygit
     libnotify
     lm_sensors
@@ -146,12 +149,12 @@ in
     # pywal # Use 16 to get stuff actually working
     pywal16
     pywalfox-native
-    sable
     satty
     slurp
     # steam-tui # Using flake for latest
     steamcmd
     stig
+    swayimg
     qt6Packages.qt6ct libsForQt5.qt5ct
     # themechanger
     # themix-gui
@@ -160,16 +163,19 @@ in
     upscayl
     usbutils
     vanilla-dmz
-    wineWow64Packages.waylandFull
-    winetricks
+    # wineWow64Packages.waylandFull
+    # winetricks
     wl-clipboard
+    wl-screenrec
     wootility
     wooting-udev-rules
     zip unzip p7zip # All the zips
 
-    inputs.clip-studio-paint.packages.${pkgs.stdenv.hostPlatform.system}.clip-studio-paint-v4
-    inputs.hytale-launcher.packages.${pkgs.system}.default
+    # inputs.clip-studio-paint.packages.${pkgs.stdenv.hostPlatform.system}.clip-studio-paint-v4
+    inputs.hytale-launcher.packages.${pkgs.stdenv.hostPlatform.system}.default
+    inputs.nekofetch.packages.${pkgs.stdenv.hostPlatform.system}.default
     inputs.steam-tui.packages.${pkgs.stdenv.hostPlatform.system}.default
+    inputs.sable.packages.${pkgs.stdenv.hostPlatform.system}.sable-desktop
 
     (writeShellApplication { # Allows playing Steam games with fuzzy search using `steam-pick`
       name = "steam-pick";
@@ -214,6 +220,20 @@ in
 
     gtk.enable = true;
     x11.enable = true;
+  };
+
+  xdg.configFile."OpenTabletDriver/settings.json".text = builtins.toJSON {
+    Profiles = [
+      {
+        Tablet = "Wacom Intuos Pro M"; # Must match exact name in otd-gui
+        OutputMode = {
+          Path = "OpenTabletDriver.Desktop.Output.LinuxArtistMode";
+          Settings = [ ];
+          Enable = true;
+        };
+        # Paste the remaining Display, Tablet, and Bindings blocks from your saved JSON
+      }
+    ];
   };
 
   gtk = {
@@ -409,7 +429,18 @@ in
 
   services.cliphist.enable = true;
 
-  programs.git.enable = true;
+  programs.git = {
+    enable = true;
+    settings = {
+      user = {
+        name = "yurisuika";
+        email = "7410303+yurisuika@users.noreply.github.com";
+        init.defaultBranch = "main";
+        pull.rebase = true;
+      };
+    };
+  };
+
   programs.git-credential-oauth.enable = true;
 
   xdg.mimeApps = {
@@ -449,8 +480,11 @@ in
     enable = true;
     enableFishIntegration = true;
     settings = {
+      window-width = 64;
+      window-height = 16;
+      working-directory = "inherit";
       theme = "noctalia";
-      font-family = "monospace";
+      font-family = systemFont;
       font-size = 12;
       gtk-custom-css = "~/.config/ghostty/custom.css";
       window-padding-balance = "equal";
@@ -490,6 +524,69 @@ in
       set -U pure_symbol_prompt "❯"
       set -U pure_enable_git true
     '';
+  };
+
+  programs.fastfetch = {
+    enable = true;
+    settings = {
+      logo = {
+        type = "file";
+        source = "${/run/media/yuri/Data/nix/ascii/kawaii001.txt}";
+        padding = {
+          right = 2;
+        };
+      };
+      modules = [
+        "title"
+        { type = "os"; key = "os"; format = "{name}"; }
+        { type = "kernel"; key = "kernel"; format = "{release}"; }
+        { type = "shell"; key = "shell"; format = "{pretty-name}"; }
+        { type = "wm"; key = "wm"; format = "{pretty-name}"; }
+        { type = "terminal"; key = "term"; format = "{pretty-name}"; }
+        { type = "terminalfont"; key = "font"; format = "{name}"; }
+        { type = "cpu"; key = "cpu"; format = "{name}"; }
+        { type = "gpu"; key = "gpu"; hideType = "integrated"; format = "{vendor} {name}"; }
+        { type = "memory"; key = "mem"; format = "{used} / {total}"; }
+        # "swap"
+        # {
+        #   type = "disk";
+        #   key = "Disk 1";
+        #   folders = "/";
+        #   percent.type = [ "num" "bar" ];
+        #   format = "{size-percentage-bar} {size-used} / {size-total}";
+        # }
+        # {
+        #   type = "disk";
+        #   key = "Disk 2";
+        #   folders = "/run/media/yuri/Media";
+        #   percent.type = [ "num" "bar" ];
+        #   format = "{size-percentage-bar} {size-used} / {size-total}";
+        # }
+        # {
+        #   type = "disk";
+        #   key = "Disk 3";
+        #   folders = "/run/media/yuri/Software";
+        #   percent.type = [ "num" "bar" ];
+        #   format = "{size-percentage-bar} {size-used} / {size-total}";
+        # }
+        # {
+        #   type = "disk";
+        #   key = "Disk 4";
+        #   folders = "/run/media/yuri/Work";
+        #   percent.type = [ "num" "bar" ];
+        #   format = "{size-percentage-bar} {size-used} / {size-total}";
+        # }
+        # {
+        #   type = "disk";
+        #   key = "Disk 5";
+        #   folders = "/run/media/yuri/Data";
+        #   percent.type = [ "num" "bar" ];
+        #   format = "{size-percentage-bar} {size-used} / {size-total}";
+        # }
+        # "break"
+        { type = "colors"; symbol = "circle"; paddingLeft = 0; }
+      ];
+    };
   };
 
   programs.neovim = {
@@ -742,9 +839,6 @@ in
     };
   };
 
-  xdg.configFile."noctalia/templates/modernz.conf".source = ./configs/noctalia/templates/modernz.conf;
-  xdg.configFile."noctalia/templates.toml".source = ./configs/noctalia/templates.toml;
-
   programs.mpv = {
     enable = true;
     config = {
@@ -914,7 +1008,6 @@ in
   };
 
   xdg.configFile."tremc/settings.cfg".source = ./configs/tremc/settings.cfg;
-  xdg.configFile."noctalia/templates/stig.theme".source = ./configs/noctalia/templates/stig.theme;
   xdg.configFile."stig/rc".source = ./configs/stig/rc;
 
   programs.starship = {
@@ -938,23 +1031,38 @@ in
 
   programs.ripgrep.enable = true;
 
+  xdg.configFile."noctalia/templates/stig.theme".source = ./configs/noctalia/templates/stig.theme;
+  xdg.configFile."noctalia/templates/modernz.conf".source = ./configs/noctalia/templates/modernz.conf;
+  xdg.configFile."noctalia/templates/oneechan.json".source = ./configs/noctalia/templates/oneechan.json;
+  xdg.configFile."noctalia/templates/sable-dark.css".source = ./configs/noctalia/templates/sable-dark.css;
+
+  # xdg.configFile."noctalia/templates.toml".source = ./configs/noctalia/templates.toml;
+
   programs.noctalia = {
     enable = true;
 
     settings = {
       plugins = {
         enabled = [
-          # "0rz0rz0rz/umbriel-settings"
           "dotnetrob/cat"
-          # "muhammadessam/umbriel-monitor-control"
           "noctalia/kaomoji"
           "noctalia/notes"
           "noctalia/timer"
-          "noctalia/umbriel-companion"
-          "noctalia/umbriel-shaders"
           "oldirtty/color_picker"
-          # "prponkshe/umbriel-displays"
           "yuuto/calculator"
+
+          "noctalia/umbriel-companion"
+          "barrulus/umbriel-shaders"
+          # "0rz0rz0rz/umbriel-settings"
+          # "muhammadessam/umbriel-monitor-control"
+          "prponkshe/umbriel-displays"
+          "omerfuyar/screen-control"
+
+          "amaurisd97/screen-capture"
+          "h-jangra/region-recorder"
+          "crian/screenshot-menu"
+          "alexander/screen-toolkit"
+          "noctalia/screen_recorder"
         ];
         source = [
           {
@@ -973,9 +1081,9 @@ in
       };
 
       theme = {
-        mode = "dark";
-        source = "community";
-        builtin = "Macaron";
+        # mode = "dark";
+        # source = "community";
+        # builtin = "Macaron";
         templates = {
           enable_builtin_templates = true;
           builtin_ids = [
@@ -995,23 +1103,38 @@ in
             "fastfetch"
             "fzf"
             "neovim"
+            "prismlauncher"
             "pywalfox"
             "sable"
             "starship"
             "steam"
-            "vscdoe"
+            "vscode"
             "zed"
           ];
-          user.stig = {
-            input_path = "${config.xdg.configHome}/noctalia/templates/stig.theme";
-            output_path = "${config.xdg.configHome}/stig/noctalia.theme";
+          user = {
+            stig = {
+              input_path = "${config.xdg.configHome}/noctalia/templates/stig.theme";
+              output_path = "${config.xdg.configHome}/stig/noctalia.theme";
+            };
+            modernz = {
+              input_path = "${config.xdg.configHome}/noctalia/templates/stig.theme";
+              output_path = "${config.xdg.configHome}/stig/noctalia.theme";
+            };
+            oneechan = {
+              input_path = "${config.xdg.configHome}/noctalia/templates/oneechan.json";
+              output_path = "${config.xdg.configHome}/noctalia/oneechan.json";
+            };
+            sable = {
+              input_path = "${config.xdg.configHome}/noctalia/templates/sable-dark.css";
+              output_path = "${config.xdg.cacheHome}/noctalia/sable/noctalia-dark.sable.css";
+            };
           };
         };
       };
 
       wallpaper = {
         enabled = true;
-        default.path = "/home/yuri/Pictures/Waifus/Aiura/__uehara_ayuko_iwasawa_saki_and_amaya_kanaka_aiura_drawn_by_yuuki_tatsuya__3573d053d2788ee5eb64ff493b5c667f.png";
+        default.path = "/home/yuri/Pictures/Waifus/_mascot/wall/debu.png";
       };
 
       accessibility = {
@@ -1022,8 +1145,8 @@ in
         show_location = false;
         polkit_agent = true;
         polkit_colorize_icons = true;
-        avatar_path = "/home/yuri/Pictures/Waifus/Love Lab/__tanahashi_suzune_love_lab_drawn_by_shirokuro_neko_ouma_haruka__aaeb616c3e134c488142c4b75ff7008a.png";
-        font_family = "monospace";
+        avatar_path = "/home/yuri/Pictures/Waifus/Yuru Yuri/cnyvegosq6dy.jpg";
+        font_family = systemFont;
         colorize_icons = true;
         screen_time_colorize_icons = true;
         settings_window_translucent = true;
@@ -1071,6 +1194,7 @@ in
         start = [
           # "launcher"
           # "wallpaper"
+          # "prponkshe/umbriel-displays:bar"
           # "barrulus/umbriel-shaders:shaders-bar"
           "workspaces"
         ];
@@ -1080,10 +1204,14 @@ in
         end = [
           "media"
           "tray"
+          "screenshot"
+          # "crian/screenshot-menu:button"
+          # "h-jangra/region-recorder:widget"
+          "recorder"
+          "clipboard"
           "oldirtty/color_picker:widget"
           "yuuto/calculator:bar"
-          "screenshot"
-          "clipboard"
+          # "alexander/screen-toolkit:widget"
           "umbriel_layout"
           "notifications"
           "audio_visualizer"
@@ -1163,26 +1291,58 @@ in
         };
       };
 
-      plugin_settings."noctalia/umbriel-companion" = {
-        panel_placement = "floating";
-        panel_position = "center";
-        panel_layer = "overlay";
-        panel_open_near_click = false;
-      };
+      plugin_settings = {
+        "noctalia/umbriel-companion" = {
+          panel_placement = "floating";
+          panel_position = "center";
+          panel_layer = "overlay";
+          panel_open_near_click = false;
+        };
 
-      plugin_settings."yuuto/calculator" = {
-        panel_placement = "floating";
-        panel_position = "center";
-      };
+        "yuuto/calculator" = {
+          panel_placement = "floating";
+          panel_position = "center";
+        };
 
-      plugin_settings."oldirtty/color_picker" = {
-        picker_tool = "grim_slurp";
-        main-colorspace = "hex";
-        notify-on-copy = true;
-      };
+       "oldirtty/color_picker" = {
+          picker_tool = "grim_slurp";
+          main-colorspace = "hex";
+          notify-on-copy = true;
+        };
 
-      plugin_settings."muhammadessam/umbriel-monitor-control" = {
-        config_path = "~/.config/umbriel/monitors.toml";
+        "muhammadessam/umbriel-monitor-control" = {
+          config_path = "~/.config/umbriel/monitors.toml";
+        };
+
+        "noctalia/screen_recorder" = {
+          color_range = "full";
+          frame_rate = 120;
+          frame_rate_mode = "cfr";
+          video_bitrate_mode = "vbr";
+          video_codec = "hevc";
+          video_quality = "ultra";
+          replay_duration = 5;
+          replay_enabled = true;
+        };
+
+        "alexander/screen-toolkit" = {
+          record-audio-out = true;
+          record-codec = "hevc";
+          record-fps = 120;
+        };
+
+        "amaurisd97/screen-capture" = {
+          audio_source = "default_output";
+          frame_rate = 120;
+          normalize_audio = false;
+          quality = "ultra";
+        };
+
+        "h-jangra/region-recorder" = {
+          audio_source = "default_output";
+          frame_rate = 120;
+          video_codec = "hevc";
+        };
       };
     };
   };
@@ -1194,6 +1354,7 @@ in
         view_mode = "grid";
         show_hidden = false;
         background_opacity = backgroundOpacity;
+        terminal_command = "ghostty --gtk-single-instance=false --working-directory";
       };
     };
   };
@@ -1203,7 +1364,10 @@ in
 
     settings = {
       general = {
-        autostart = [ "noctalia" ];
+        autostart = [
+          "noctalia"
+          "gpu-screen-recorder -w screen -f 120 -a default_output -c mp4 -r 5 -o ~/Videos/Recordings"
+        ];
         show_cheatsheet = false;
       };
 
@@ -1240,6 +1404,9 @@ in
         mouse = {
           accel_profile = "flat";
           sensitivity = 0.0;
+        };
+        tablet = {
+          enabled = true;
         };
       };
 
@@ -1441,14 +1608,54 @@ in
         "Mod+Shift+8" = "window-move-to-workspace 8";
         "Mod+Shift+9" = "window-move-to-workspace 9";
 
+        # Move focused window over a pixel
+        "Mod+Alt+Left"  = "window-move-by -1 0";
+        "Mod+Alt+Right" = "window-move-by 1 0";
+        "Mod+Alt+Up"    = "window-move-by 0 -1";
+        "Mod+Alt+Down"  = "window-move-by 0 1";
+
+        # # Resize from the bottom edge (grows/shrinks downward)
+        # "Mod+Ctrl+Down" = "window-modify-height-down 1";
+        # "Mod+Ctrl+Up"   = "window-modify-height-down -1";
+
+        # # Or resize from the top edge (grows/shrinks upward)
+        # "Mod+Ctrl+Shift+Up"   = "window-modify-height-up 1";
+        # "Mod+Ctrl+Shift+Down" = "window-modify-height-up -1";
+
+        # # Resize from the right edge (grows/shrinks rightward)
+        # "Mod+Ctrl+Right" = "window-modify-width-right 1";
+        # "Mod+Ctrl+Left"  = "window-modify-width-right -1";
+
+        # # Or resize from the left edge (grows/shrinks leftward)
+        # "Mod+Ctrl+Shift+Left"  = "window-modify-width-left 1";
+        # "Mod+Ctrl+Shift+Right" = "window-modify-width-left -1";
+
         # Fullscreen capture -> open in Satty (crop/annotate inside Satty)
         "Print" = ''spawn sh -c 'grim -t ppm - | satty --filename - --fullscreen --output-filename "$HOME/Pictures/Screenshots/Linux/$(date +%Y-%m-%d_%H-%M-%S).png"' '';
 
         # Pre-selected region -> open in Satty
         "Shift+Print" = ''spawn sh -c 'grim -g "$(slurp)" -t ppm - | satty --filename - --output-filename "$HOME/Pictures/Screenshots/Linux/$(date +%Y-%m-%d_%H-%M-%S).png"' '';
 
-        #  Fullscreen capture -> open in Satty (clipboard-focused, Enter copies & exits)
+        # Fullscreen capture -> open in Satty (clipboard-focused, Enter copies & exits)
         "Ctrl+Shift+Print" = ''spawn sh -c 'grim -t ppm - | satty --filename - --fullscreen --early-exit --copy-command wl-copy' '';
+      
+        # Save the current replay buffer (sends SIGUSR1)
+        "Mod+F10" = {
+          action = "spawn pkill -SIGUSR1 -f gpu-screen-recorder";
+          repeat = false;
+        };
+
+        # Toggle regular screen recording on/off (starts if stopped, stops cleanly with SIGINT if running)
+        "Mod+F9" = {
+          action = ''spawn sh -c 'pkill -SIGINT -f gpu-screen-recorder || gpu-screen-recorder -w screen -f 120 -a default_output -c mp4 -o "$HOME/Videos/Recordings/$(date +%Y-%m-%d_%H-%M-%S).mp4"' '';
+          repeat = false;
+        };
+
+        # Optional: Open the ShadowPlay-style overlay UI (if gpu-screen-recorder-ui is installed)
+        "Mod+Z" = {
+          action = "spawn gsr-ui";
+          repeat = false;
+        };
       };
     };
   };

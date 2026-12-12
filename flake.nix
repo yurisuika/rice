@@ -18,6 +18,7 @@
     };
 
     # Term
+    nekofetch.url = "github:2kool4idkwhat/nekofetch";
     nyaa = {
       url = "github:Beastwick18/nyaa";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -47,6 +48,10 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     hytale-launcher.url = "github:JPyke3/hytale-launcher-nix";
+    sable = {
+      url = "git+https://git.sable.moe/SableClient/sable-next?ref=refs/tags/latest";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
     # System
     noctalia = {
