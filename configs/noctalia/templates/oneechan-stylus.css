@@ -1,0 +1,37 @@
+/* ==UserStyle==
+@name           OneeChan Matugen Live
+@namespace      local.noctalia
+@version        1.0.0
+@description    Live Matugen colors for OneeChan
+==/UserStyle== */
+
+@-moz-document domain("4chan.org"), domain("4channel.org") {
+  :root {
+    --oc-bg: #{{colors.surface.default.hex_stripped}};
+    --oc-blink: #{{colors.primary.default.hex_stripped}};
+    --oc-board: #{{colors.primary.default.hex_stripped}};
+    --oc-border: #{{colors.outline_variant.default.hex_stripped}};
+    --oc-header-bg: #{{colors.surface_container_high.default.hex_stripped}};
+    --oc-header-text: #{{colors.on_surface.default.hex_stripped}};
+    --oc-header-link: #{{colors.on_surface_variant.default.hex_stripped}};
+    --oc-header-link-hover: #{{colors.primary.default.hex_stripped}};
+    --oc-input-bg: #{{colors.surface_container_low.default.hex_stripped}};
+    --oc-input-border: #{{colors.outline.default.hex_stripped}};
+    --oc-link: #{{colors.primary.default.hex_stripped}};
+    --oc-link-hover: #{{colors.tertiary.default.hex_stripped}};
+    --oc-main: #{{colors.surface_container.default.hex_stripped}};
+    --oc-name: #{{colors.secondary.default.hex_stripped}};
+    --oc-own-post-hl: #{{colors.secondary_container.default.hex_stripped}};
+    --oc-post-hl: #{{colors.surface_container_highest.default.hex_stripped}};
+    --oc-ql: #{{colors.secondary.default.hex_stripped}};
+    --oc-quote: #{{colors.tertiary.default.hex_stripped}};
+    --oc-quotes-you-hl: #{{colors.tertiary_container.default.hex_stripped}};
+    --oc-reply-bg-hl: #{{colors.surface_container_highest.default.hex_stripped}};
+    --oc-reply-select: #{{colors.primary_container.default.hex_stripped}};
+    --oc-text: #{{colors.on_surface.default.hex_stripped}};
+    --oc-thread-hl: #{{colors.surface_container_high.default.hex_stripped}};
+    --oc-title: #{{colors.primary.default.hex_stripped}};
+    --oc-trip: #{{colors.tertiary.default.hex_stripped}};
+    --oc-unread: #{{colors.primary.default.hex_stripped}};
+  }
+}

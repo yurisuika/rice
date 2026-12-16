@@ -77,6 +77,7 @@ in
       powerOnBoot = true;
     };
     i2c.enable = true;
+    wooting.enable = true;
   };
 
   home-manager = {
@@ -127,6 +128,14 @@ in
       wheelNeedsPassword = false;
     };
     pam.services.greetd.enableGnomeKeyring = true;
+    rtkit.enable = true;
+    polkit.extraConfig = ''
+      polkit.addRule(function(action, subject) {
+        if (subject.isInGroup("wheel")) {
+          return polkit.Result.YES;
+        }
+      });
+    '';
   };
 
   services.libinput.enable = true;
@@ -175,7 +184,6 @@ in
   services.hardware.openrgb.enable = true;
 
   services.pulseaudio.enable = false;
-  security.rtkit.enable = true;
   services.pipewire = {
     enable = true;
     alsa.enable = true;
@@ -246,6 +254,8 @@ in
       libXi
       libXxf86vm
       udev
+      wootility
+      wooting-udev-rules
     ];
   };
 
@@ -284,7 +294,7 @@ in
 
   programs.gpu-screen-recorder = {
     enable = true;
-    ui.enable = true;
+    ui.enable = false;
   };
 
   services.jellyfin = {
@@ -292,8 +302,10 @@ in
     openFirewall = true;
     user = "yuri";
     group = "users";
-    # dataDir = "/run/media/yuri/Data/Jellyfin/Data";
-    # cacheDir = "/run/media/yuri/Software/Jellyfin/Data/cache";
+    dataDir = "/home/yuri/.local/share/jellyfin";
+    cacheDir = "/home/yuri/.cache/jellyfin";
+    # dataDir = "/run/media/yuri/Data/jellyfin";
+    # cacheDir = "/run/media/yuri/Data/jellyfin/cache";
   };
 
   systemd.services.transmission.serviceConfig = {
@@ -366,7 +378,7 @@ in
   };
 
   services.sillytavern = {
-    enable = true;
+    enable = false;
     port = 8045;
     # configFile = "/etc/sillytavern/config.yaml";
   };
@@ -379,10 +391,26 @@ in
 
     serviceConfig = {
       Type = "simple";
-      ExecStart = "${pkgs.lib.getExe pkgs.sillytavern}";
+      ExecStart = "${pkgs.lib.getExe pkgs.sillytavern} --port 8045";
       Restart = "on-failure";
       RestartSec = 5;
     };
+  };
+
+  services.caddy = {
+    enable = true;
+
+    virtualHosts."jelly.yurisuika.dev".extraConfig = ''
+      reverse_proxy localhost:8096
+    '';
+
+    # virtualHosts."matrix.yurisuika.dev".extraConfig = ''
+    #   reverse_proxy localhost:8008
+    # '';
+
+    # virtualHosts."yurisuika.dev".extraConfig = ''
+    #   reverse_proxy localhost:8008
+    # '';
   };
 
   nixpkgs.config = { # Required for Intellij IDEA
@@ -471,7 +499,7 @@ in
     };
   };
 
-  # networking.firewall.allowedTCPPorts = [ ... ];
+  networking.firewall.allowedTCPPorts = [ 80 443 ];
   # networking.firewall.allowedUDPPorts = [ ... ];
   # networking.firewall.enable = false;
 

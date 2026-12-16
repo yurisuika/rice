@@ -103,6 +103,7 @@ in
     age
     aseprite
     astroterm
+    bottles
     brightnessctl
     cbirds
     cmatrix
@@ -118,7 +119,6 @@ in
     htop
     hyfetch
     imagemagick
-    # jellyfin-mpv-shim
     jetbrains.idea
     krita
     lazygit
@@ -150,6 +150,7 @@ in
     # pywal # Use 16 to get stuff actually working
     pywal16
     pywalfox-native
+    qview
     satty
     slurp
     # steam-tui # Using flake for latest
@@ -164,12 +165,11 @@ in
     upscayl
     usbutils
     vanilla-dmz
-    # wineWow64Packages.waylandFull
-    # winetricks
+    wineWow64Packages.waylandFull
+    winetricks
     wl-clipboard
     wl-screenrec
-    wootility
-    wooting-udev-rules
+    yt-dlp
     zip unzip p7zip # All the zips
 
     # inputs.clip-studio-paint.packages.${pkgs.stdenv.hostPlatform.system}.clip-studio-paint-v4
@@ -840,6 +840,42 @@ in
     };
   };
 
+  programs.rmpc = {
+    enable = true;
+    config = ''
+      #![enable(implicit_some)]
+      #![enable(unwrap_newtypes)]
+      #![enable(unwrap_variant_newtypes)]
+      (
+        address: "127.0.0.1:6600",
+        keybinds: (
+          global: {
+            "Y": ExternalCommand(
+              command: ["sh", "-c", "${pkgs.rmpc}/bin/rmpc albumart -o /tmp/rmpc_cover.jpg && ${pkgs.wl-clipboard}/bin/wl-copy < /tmp/rmpc_cover.jpg"],
+              description: "Copy album art to clipboard",
+            ),
+          },
+        ),
+      )
+    '';
+  };
+
+  services.jellyfin-mpv-shim = {
+    enable = true;
+    package = pkgs.jellyfin-mpv-shim;
+    mpvConfig = {
+      fs = "yes";
+      profile = "gpu-hq";
+    };
+    mpvBindings = {
+      "WHEEL_UP" = "add volume 5";
+      "WHEEL_DOWN" = "add volume -5";
+    };
+    settings = {
+      # Declarative overrides written to $XDG_CONFIG_HOME/jellyfin-mpv-shim/conf.json
+    };
+  };
+
   programs.mpv = {
     enable = true;
     config = {
@@ -1035,6 +1071,8 @@ in
   xdg.configFile."noctalia/templates/stig.theme".source = ./configs/noctalia/templates/stig.theme;
   xdg.configFile."noctalia/templates/modernz.conf".source = ./configs/noctalia/templates/modernz.conf;
   xdg.configFile."noctalia/templates/oneechan.json".source = ./configs/noctalia/templates/oneechan.json;
+  # xdg.configFile."noctalia/templates/oneechan-stylus.json".source = ./configs/noctalia/templates/oneechan-stylus.json;
+  # xdg.configFile."noctalia/templates/oneechan-stylus.css".source = ./configs/noctalia/templates/oneechan-stylus.css;
   xdg.configFile."noctalia/templates/sable-dark.css".source = ./configs/noctalia/templates/sable-dark.css;
   xdg.configFile."noctalia/templates/vesktop.css".source = ./configs/noctalia/templates/vesktop.css;
 
@@ -1060,10 +1098,10 @@ in
           "prponkshe/umbriel-displays"
           "omerfuyar/screen-control"
 
-          "amaurisd97/screen-capture"
+          # "amaurisd97/screen-capture"
           "h-jangra/region-recorder"
-          "crian/screenshot-menu"
-          "alexander/screen-toolkit"
+          # "crian/screenshot-menu"
+          # "alexander/screen-toolkit"
           "noctalia/screen_recorder"
         ];
         source = [
@@ -1126,6 +1164,14 @@ in
               input_path = "${config.xdg.configHome}/noctalia/templates/oneechan.json";
               output_path = "${config.xdg.configHome}/noctalia/oneechan.json";
             };
+            # oneechan = {
+            #   input_path = "${config.xdg.configHome}/noctalia/templates/oneechan-stylus.json";
+            #   output_path = "${config.xdg.configHome}/noctalia/oneechan-stylus.json";
+            # };
+            # oneechan-stylus = {
+            #   input_path = "${config.xdg.configHome}/noctalia/templates/oneechan-stylus.css";
+            #   output_path = "${config.xdg.cacheHome}/oneechan-stylus.user.css";
+            # };
             sable = {
               input_path = "${config.xdg.configHome}/noctalia/templates/sable-dark.css";
               output_path = "${config.xdg.cacheHome}/noctalia/sable/noctalia-dark.sable.css";
